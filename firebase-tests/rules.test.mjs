@@ -1,0 +1,43 @@
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } from 'firebase/firestore';
+import fs from 'fs';
+const env = await initializeTestEnvironment({ projectId: 'demo-homeos', firestore: { rules: fs.readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'), host: '127.0.0.1', port: 8089 } });
+const ana = env.authenticatedContext('ana').firestore(), eve = env.authenticatedContext('eve').firestore(), anon = env.unauthenticatedContext().firestore();
+let ok = 0, bad = 0;
+async function t(name, p) { try { await p; ok++; console.log('PASS', name); } catch (e) { bad++; console.log('FAIL', name, e.message.split('\n')[0]); } }
+const now = Date.now();
+const ent = (id, extra = {}) => ({ id, household_id: 'h1', title: 'x', created_at: now, updated_at: now, version: 1, deleted_at: null, server_updated_at: serverTimestamp(), ...extra });
+
+// Bootstrap exactly as SyncEngine.publishHousehold does.
+const boot = (db, uid, hid, owner = uid) => { const b = writeBatch(db);
+  b.set(doc(db, 'households', hid), { id: hid, name: 'Casa', currency: 'COP', timezone: 'America/Bogota', owner_uid: owner, created_at: now });
+  b.set(doc(db, 'households', hid, 'members', uid), { role: 'OWNER', display_name: 'Ana', joined_at: now });
+  b.set(doc(db, 'users', uid), { displayName: 'Ana', email: 'a@x.co', default_household_id: hid }, { merge: true }); return b.commit(); };
+await t('owner bootstraps household+member+user in one batch', assertSucceeds(boot(ana, 'ana', 'h1')));
+await t('cannot bootstrap a household owned by someone else', assertFails(boot(eve, 'eve', 'h2', 'ana')));
+await t('cannot point default household at a foreign household', assertFails(setDoc(doc(eve, 'users', 'eve'), { default_household_id: 'h1' }, { merge: true })));
+await t('cannot join an existing household as member', assertFails(setDoc(doc(eve, 'households', 'h1', 'members', 'eve'), { role: 'OWNER', display_name: 'Eve', joined_at: now })));
+await t('member reads household', assertSucceeds(getDoc(doc(ana, 'households', 'h1'))));
+await t('non-member cannot read household', assertFails(getDoc(doc(eve, 'households', 'h1'))));
+await t('member renames household', assertSucceeds(updateDoc(doc(ana, 'households', 'h1'), { name: 'Casa nueva' })));
+await t('cannot steal ownership', assertFails(updateDoc(doc(ana, 'households', 'h1'), { owner_uid: 'eve' })));
+await t('member writes entity with server timestamp', assertSucceeds(setDoc(doc(ana, 'households', 'h1', 'tasks', 't1'), ent('t1'))));
+await t('member updates entity (older version allowed, LWW)', assertSucceeds(setDoc(doc(ana, 'households', 'h1', 'tasks', 't1'), ent('t1', { version: 1, title: 'y' }))));
+await t('soft delete as write', assertSucceeds(setDoc(doc(ana, 'households', 'h1', 'tasks', 't1'), ent('t1', { deleted_at: now, version: 2 }))));
+await t('client timestamp rejected', assertFails(setDoc(doc(ana, 'households', 'h1', 'tasks', 't2'), ent('t2', { server_updated_at: now }))));
+await t('wrong household_id rejected', assertFails(setDoc(doc(ana, 'households', 'h1', 'tasks', 't3'), ent('t3', { household_id: 'h9' }))));
+await t('id mismatch rejected', assertFails(setDoc(doc(ana, 'households', 'h1', 'tasks', 't4'), ent('t5'))));
+await t('created_at immutable', assertFails(setDoc(doc(ana, 'households', 'h1', 'tasks', 't1'), ent('t1', { created_at: 1 }))));
+await t('hard delete denied', assertFails(deleteDoc(doc(ana, 'households', 'h1', 'tasks', 't1'))));
+await t('non-member cannot read entities', assertFails(getDoc(doc(eve, 'households', 'h1', 'tasks', 't1'))));
+await t('non-member cannot write entities', assertFails(setDoc(doc(eve, 'households', 'h1', 'tasks', 'e1'), ent('e1'))));
+await t('anonymous denied', assertFails(getDoc(doc(anon, 'households', 'h1', 'tasks', 't1'))));
+await t('user writes own profile + legacy flag', assertSucceeds(setDoc(doc(ana, 'users', 'ana'), { legacy_migrated_at: now }, { merge: true })));
+await t('user cannot add unknown profile fields', assertFails(setDoc(doc(ana, 'users', 'ana'), { admin: true }, { merge: true })));
+await t('cannot read other user profile', assertFails(getDoc(doc(eve, 'users', 'ana'))));
+const rec = { module: 'habits', title: 'Caminar', details: '', amountMinor: 0, kind: 'expense', status: 'Activo', dueDate: '', updatedAt: now };
+await t('legacy record write', assertSucceeds(setDoc(doc(ana, 'users', 'ana', 'modules', 'habits', 'records', 'r1'), rec)));
+await t('legacy record delete', assertSucceeds(deleteDoc(doc(ana, 'users', 'ana', 'modules', 'habits', 'records', 'r1'))));
+await t('legacy record of another user denied', assertFails(getDoc(doc(eve, 'users', 'ana', 'modules', 'habits', 'records', 'r1'))));
+console.log(`\n${ok} passed, ${bad} failed`);
+await env.cleanup(); process.exit(bad ? 1 : 0);

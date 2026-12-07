@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Home Management · Firestore security rules (schema v2).
+//
+// Layout
+//   users/{uid}                                   profile + pointer to the default household
+//   users/{uid}/modules/{module}/records/{id}     legacy v1 records (read/delete for migration; write for
+//                                                 modules still using the generic form: habits, goals, avoided)
+//   households/{hid}                              household metadata (owner_uid)
+//   households/{hid}/members/{uid}                membership; gates every read and write below
+//   households/{hid}/{collection}/{id}            synced entities (see Schema.SYNCED in the app)
+//
+// Sync model: the app never hard-deletes. Deletions are soft (deleted_at) and travel as normal writes,
+// so `delete` is denied everywhere except legacy records. Every entity write must stamp
+// server_updated_at with the server time, which is what incremental pulls are based on.
+// Conflicts are last-write-wins, so `version` is informative and deliberately not enforced as monotonic:
+// rejecting an older version would leave that device's outbox stuck forever.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function isMember(hid) {
+      return signedIn() && exists(/databases/$(database)/documents/households/$(hid)/members/$(request.auth.uid));
+    }
+    function incoming() { return request.resource.data; }
+
+    // ───── Users ─────
+    match /users/{userId} {
+      allow get: if isSelf(userId);
+      allow list: if false;
+      allow create, update: if isSelf(userId)
+        && incoming().keys().hasOnly(['displayName', 'email', 'createdAt', 'default_household_id', 'legacy_migrated_at'])
+        && (!('displayName' in incoming()) || incoming().displayName is string)
+        && (!('email' in incoming()) || incoming().email is string)
+        && (!('default_household_id' in incoming()) || isMember(incoming().default_household_id)
+            || getAfter(/databases/$(database)/documents/households/$(incoming().default_household_id)).data.owner_uid == request.auth.uid)
+        && (!('legacy_migrated_at' in incoming()) || incoming().legacy_migrated_at is int);
+      allow delete: if false;
+
+      // Legacy v1 records.
+      match /modules/{moduleId}/records/{recordId} {
+        allow read, delete: if isSelf(userId);
+        allow create, update: if isSelf(userId)
+          && incoming().keys().hasOnly(['module', 'title', 'details', 'amountMinor', 'kind', 'status', 'dueDate', 'updatedAt'])
+          && incoming().module == moduleId
+          && incoming().title is string
+          && incoming().details is string
+          && incoming().amountMinor is int
+          && incoming().amountMinor >= 0
+          && incoming().kind is string
+          && incoming().status is string
+          && incoming().dueDate is string
+          && incoming().updatedAt is int;
+      }
+    }
+
+    // ───── Households ─────
+    match /households/{hid} {
+      allow get: if isMember(hid);
+      allow list: if false;
+      // Bootstrap: the creator must be the owner and must create their own membership in the same batch.
+      allow create: if signedIn()
+        && incoming().owner_uid == request.auth.uid
+        && incoming().id == hid
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 80
+        && existsAfter(/databases/$(database)/documents/households/$(hid)/members/$(request.auth.uid));
+      // Any member may rename; ownership and identity are immutable.
+      allow update: if isMember(hid)
+        && incoming().owner_uid == resource.data.owner_uid
+        && incoming().id == resource.data.id
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 80;
+      allow delete: if false;
+
+      match /members/{uid} {
+        allow read: if isMember(hid);
+        // The owner adds themself when the household is created (same batch).
+        // Inviting other members is not implemented yet; it will need an invitation document.
+        allow create: if isSelf(uid)
+          && getAfter(/databases/$(database)/documents/households/$(hid)).data.owner_uid == uid
+          && incoming().keys().hasOnly(['role', 'display_name', 'joined_at'])
+          && incoming().role == 'OWNER'
+          && incoming().display_name is string;
+        allow update: if isSelf(uid) && isMember(hid)
+          && incoming().role == resource.data.role
+          && incoming().keys().hasOnly(['role', 'display_name', 'joined_at']);
+        allow delete: if false;
+      }
+
+      // Synced entities: accounts, categories, transactions, budgets, bills, savingsGoals, products, locations,
+      // inventoryItems, inventoryMovements, shoppingLists, shoppingItems, tasks, reminders, recipes,
+      // recipeIngredients, mealPlan, events, laundryLoads, wasteSchedules, assets, repairs, maintenancePlans,
+      // documents, activity.
+      match /{collection}/{entityId} {
+        allow read: if collection != 'members' && isMember(hid);
+        allow create, update: if collection != 'members' && isMember(hid)
+          && incoming().id == entityId
+          && incoming().household_id == hid
+          && incoming().server_updated_at == request.time
+          && incoming().version is int
+          && incoming().created_at is int
+          && incoming().updated_at is int
+          && (resource == null || incoming().created_at == resource.data.created_at);
+        allow delete: if false;
+      }
+    }
+  }
+}
