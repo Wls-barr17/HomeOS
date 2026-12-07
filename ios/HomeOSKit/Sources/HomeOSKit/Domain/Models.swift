@@ -37,7 +37,7 @@ public enum CategoryKind: String, CaseIterable, Sendable, Labeled {
     case EXPENSE, INCOME
     public var label: String { self == .EXPENSE ? tr("Gasto", "Expense") : tr("Ingreso", "Income") }
 }
-public struct Category: Identifiable, Equatable, Sendable {
+public struct FinanceCategory: Identifiable, Equatable, Sendable {
     public var id: String, householdId: String, name: String, kind: CategoryKind, color: String?, isDefault: Bool, archived: Bool
     public init(id: String = newId(), householdId: String, name: String, kind: CategoryKind, color: String? = nil, isDefault: Bool = false, archived: Bool = false) {
         self.id = id; self.householdId = householdId; self.name = name; self.kind = kind; self.color = color; self.isDefault = isDefault; self.archived = archived

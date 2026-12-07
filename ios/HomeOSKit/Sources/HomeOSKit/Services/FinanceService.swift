@@ -7,7 +7,7 @@ public struct MonthSummary: Equatable, Sendable {
 }
 
 public struct BudgetUsage: Equatable, Identifiable, Sendable {
-    public let budget: Budget, category: Category?, spentMinor: Int64
+    public let budget: Budget, category: FinanceCategory?, spentMinor: Int64
     public var id: String { budget.id }
     public var ratio: Double { budget.limitMinor == 0 ? 0 : Double(spentMinor) / Double(budget.limitMinor) }
 }
@@ -24,7 +24,7 @@ public struct GoalProgress: Equatable, Identifiable, Sendable {
 }
 
 public struct CategorySpend: Equatable, Sendable {
-    public let category: Category?, spentMinor: Int64
+    public let category: FinanceCategory?, spentMinor: Int64
 }
 
 /// Percent shown in budget texts: `(ratio * 100).toInt()` on Android.
@@ -46,11 +46,11 @@ public final class FinanceService {
     public func accounts(includeArchived: Bool = false) throws -> [Account] {
         try store.list(Account.self, includeArchived ? nil : "archived = 0", order: "name")
     }
-    public func categories(_ kind: CategoryKind? = nil) throws -> [Category] {
-        try store.list(Category.self, kind == nil ? "archived = 0" : "archived = 0 AND kind = '\(kind!.rawValue)'", order: "name")
+    public func categories(_ kind: CategoryKind? = nil) throws -> [FinanceCategory] {
+        try store.list(FinanceCategory.self, kind == nil ? "archived = 0" : "archived = 0 AND kind = '\(kind!.rawValue)'", order: "name")
     }
     /// Including archived ones, so old movements keep their label.
-    public func allCategories() throws -> [Category] { try store.list(Category.self, order: "name") }
+    public func allCategories() throws -> [FinanceCategory] { try store.list(FinanceCategory.self, order: "name") }
     public func transactions(_ month: String) throws -> [Txn] {
         try store.list(Txn.self, "substr(occurred_on, 1, 7) = ?", [month], order: "occurred_on DESC, created_at DESC")
     }
@@ -109,7 +109,7 @@ public final class FinanceService {
     // MARK: Writes
 
     @discardableResult public func saveAccount(_ a: Account) throws -> Account { try store.save(a) }
-    @discardableResult public func saveCategory(_ c: Category) throws -> Category { try store.save(c) }
+    @discardableResult public func saveCategory(_ c: FinanceCategory) throws -> FinanceCategory { try store.save(c) }
     @discardableResult public func saveGoal(_ g: SavingsGoal) throws -> SavingsGoal { try store.save(g) }
     public func deleteGoal(_ id: String) throws { try store.softDelete("savings_goal", id) }
 
@@ -117,7 +117,7 @@ public final class FinanceService {
         try store.tx {
             // Categories stay referenced by history: archive instead of deleting when used.
             let used = try store.scalar("SELECT COUNT(*) FROM fin_transaction WHERE category_id = ? AND deleted_at IS NULL", [id]) > 0
-            guard var c = try store.get(Category.self, id) else { return }
+            guard var c = try store.get(FinanceCategory.self, id) else { return }
             if used {
                 c.archived = true
                 try store.save(c, activity: tr("Categoría archivada: \(c.name)", "Category archived: \(c.name)"))

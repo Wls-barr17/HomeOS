@@ -13,7 +13,7 @@ extension Account: Entity {
     public var label: String { name }
 }
 
-extension Category: Entity {
+extension FinanceCategory: Entity {
     public static let table = "category"
     public init(row: Row) {
         self.init(id: row.s("id"), householdId: row.s("household_id"), name: row.s("name"), kind: row.e("kind", CategoryKind.EXPENSE), color: row.sn("color"), isDefault: row.b("is_default"), archived: row.b("archived"))

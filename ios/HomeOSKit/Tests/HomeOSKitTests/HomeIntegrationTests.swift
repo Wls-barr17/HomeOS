@@ -49,7 +49,7 @@ final class HomeIntegrationTests: XCTestCase {
         XCTAssertFalse(session.cloud)
         let s = c.store
         XCTAssertEqual(try s.list(Account.self).count, 2)
-        XCTAssertTrue(try s.list(HomeOSKit.Category.self).contains { $0.name == "Mercado" && $0.kind == .EXPENSE })
+        XCTAssertTrue(try s.list(FinanceCategory.self).contains { $0.name == "Mercado" && $0.kind == .EXPENSE })
         XCTAssertEqual(try s.list(StorageLocation.self).count, 5)
         XCTAssertEqual(try s.list(ShoppingList.self).count, 1)
         // Local sessions never write to the outbox.
@@ -62,7 +62,7 @@ final class HomeIntegrationTests: XCTestCase {
         I18n.shared.set(.en)
         let session = try await registerFresh()
         let s = c.store
-        XCTAssertTrue(try s.list(HomeOSKit.Category.self).contains { $0.name == "Groceries" && $0.kind == .EXPENSE })
+        XCTAssertTrue(try s.list(FinanceCategory.self).contains { $0.name == "Groceries" && $0.kind == .EXPENSE })
         XCTAssertEqual(Set(try s.list(Account.self).map(\.name)), ["Cash", "Savings"])
         XCTAssertEqual(try c.households.household()?.name, "Ana's home")
         var custom = try c.finance.categories(.EXPENSE).first { $0.name == "Groceries" }!
@@ -73,7 +73,7 @@ final class HomeIntegrationTests: XCTestCase {
         XCTAssertEqual(c.language.lang, .es)
         XCTAssertEqual(I18n.lang, .es)
         XCTAssertEqual(c.language.dataLangFor(session.householdId), .es)
-        let cats = try s.list(HomeOSKit.Category.self)
+        let cats = try s.list(FinanceCategory.self)
         XCTAssertTrue(cats.contains { $0.name == "Mercado" })
         XCTAssertFalse(cats.contains { $0.name == "Groceries" })
         XCTAssertTrue(cats.contains { $0.name == "Mascotas" }) // the user's own name is kept

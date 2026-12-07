@@ -94,7 +94,7 @@ public enum Defaults: String, CaseIterable, Sendable {
             for var a in try store.list(Account.self) {
                 if let t = target(a.name, ACCOUNTS) { a.name = t; try store.save(a); n += 1 }
             }
-            for var c in try store.list(Category.self) {
+            for var c in try store.list(FinanceCategory.self) {
                 if let t = target(c.name, c.kind == .EXPENSE ? EXPENSE_CATEGORIES : INCOME_CATEGORIES) { c.name = t; try store.save(c); n += 1 }
             }
             for var l in try store.list(StorageLocation.self) {

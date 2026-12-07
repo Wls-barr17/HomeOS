@@ -122,13 +122,13 @@ public final class HouseholdService {
     /// Default accounts, categories, locations and a first shopping list. Requires an active session.
     public func seed() throws {
         try store.tx {
-            if !(try store.list(Category.self).isEmpty) { return }
+            if !(try store.list(FinanceCategory.self).isEmpty) { return }
             let hid = try store.hid
             for (d, t) in [(Defaults.CASH, AccountType.CASH), (Defaults.SAVINGS, AccountType.SAVINGS)] {
                 try store.save(Account(householdId: hid, name: d.label, type: t))
             }
             for d in Defaults.EXPENSE_CATEGORIES + Defaults.INCOME_CATEGORIES {
-                try store.save(Category(householdId: hid, name: d.label, kind: d.kind!, color: d.color!, isDefault: true))
+                try store.save(FinanceCategory(householdId: hid, name: d.label, kind: d.kind!, color: d.color!, isDefault: true))
             }
             for (i, d) in Defaults.LOCATIONS.enumerated() {
                 try store.save(StorageLocation(householdId: hid, name: d.label, sortOrder: i))
