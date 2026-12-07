@@ -3,9 +3,9 @@
 **Your home in a single app:** finances, shopping, inventory, meals, tasks, reminders, laundry, waste, maintenance, documents and reports, all connected to each other. It works offline, is available in **English and Spanish** (selectable in *Settings → Language*), and shows amounts in **Colombian pesos** (`$ 1.000.000`) or **US dollars** (`US$ 1,000.00`).
 
 <p align="center">
-  <img src="docs/screenshots/inicio.png" width="230" alt="Home with the month's balance, quick actions and alerts">
-  <img src="docs/screenshots/finanzas.png" width="230" alt="The month's transactions in Finance">
-  <img src="docs/screenshots/compras.png" width="230" alt="Active shopping list and completed trips">
+  <img src="docs/screenshots/home.png" width="230" alt="Home with the month's balance, quick actions and alerts">
+  <img src="docs/screenshots/finance.png" width="230" alt="The month's transactions in Finance">
+  <img src="docs/screenshots/shopping.png" width="230" alt="Active shopping list and completed trips">
 </p>
 
 ## Download and install
@@ -46,15 +46,15 @@
 ## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/presupuestos.png" width="180" alt="Budgets by category">
-  <img src="docs/screenshots/inventario.png" width="180" alt="Inventory by location with expiration dates">
-  <img src="docs/screenshots/comidas.png" width="180" alt="Weekly meal plan">
-  <img src="docs/screenshots/tareas.png" width="180" alt="Tasks grouped by date">
+  <img src="docs/screenshots/budgets.png" width="180" alt="Budgets by category">
+  <img src="docs/screenshots/inventory.png" width="180" alt="Inventory by location with expiration dates">
+  <img src="docs/screenshots/meals.png" width="180" alt="Weekly meal plan">
+  <img src="docs/screenshots/tasks.png" width="180" alt="Tasks grouped by date">
 </p>
 <p align="center">
-  <img src="docs/screenshots/calendario.png" width="180" alt="Calendar with everything scheduled">
-  <img src="docs/screenshots/mantenimiento.png" width="180" alt="Repairs and maintenance">
-  <img src="docs/screenshots/reportes.png" width="180" alt="Monthly report by category">
+  <img src="docs/screenshots/calendar.png" width="180" alt="Calendar with everything scheduled">
+  <img src="docs/screenshots/maintenance.png" width="180" alt="Repairs and maintenance">
+  <img src="docs/screenshots/reports.png" width="180" alt="Monthly report by category">
 </p>
 
 <sub>Screenshots use sample data. Switch to Spanish in *Settings → Language*.</sub>
