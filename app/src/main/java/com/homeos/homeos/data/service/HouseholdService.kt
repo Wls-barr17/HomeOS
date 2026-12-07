@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import android.content.ContentValues
 import android.content.Context
 import com.homeos.homeos.core.Dates
@@ -79,10 +80,10 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
 
     /** Changes how amounts are shown. Stored values are not converted. */
     fun setCurrency(code: String) {
-        require(code in com.homeos.homeos.core.Money.SUPPORTED) { "Moneda no soportada." }
+        require(code in com.homeos.homeos.core.Money.SUPPORTED) { tr("Moneda no soportada.", "Unsupported currency.") }
         store.tx {
             store.db.execSQL("UPDATE household SET currency = ?, updated_at = ?, version = version + 1 WHERE id = ?", arrayOf<Any>(code, Dates.nowMs(), store.hid))
-            store.logAutomation("household", store.hid, "Moneda del hogar: $code")
+            store.logAutomation("household", store.hid, tr("Moneda del hogar: $code", "Household currency: $code"))
         }
         applyCurrency()
         store.notifyChanged(setOf("household"))
@@ -92,10 +93,10 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
     fun applyCurrency() = com.homeos.homeos.core.Money.setCurrency(runCatching { household()?.currency }.getOrNull())
 
     fun rename(name: String) {
-        require(name.isNotBlank()) { "Escribe un nombre para el hogar." }
+        require(name.isNotBlank()) { tr("Escribe un nombre para el hogar.", "Enter a name for the household.") }
         store.tx {
             store.db.execSQL("UPDATE household SET name = ?, updated_at = ?, version = version + 1 WHERE id = ?", arrayOf<Any>(name.trim(), Dates.nowMs(), store.hid))
-            store.logAutomation("household", store.hid, "Hogar renombrado: ${name.trim()}")
+            store.logAutomation("household", store.hid, tr("Hogar renombrado: ${name.trim()}", "Household renamed: ${name.trim()}"))
         }
         store.notifyChanged(setOf("household"))
     }
@@ -112,16 +113,17 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
     fun seed() = store.tx {
         if (store.list(T.category).isNotEmpty()) return@tx
         val hid = store.hid
-        listOf("Efectivo" to AccountType.CASH, "Ahorros" to AccountType.SAVINGS).forEach { (n, t) -> store.save(T.account, Account(householdId = hid, name = n, type = t)) }
-        DEFAULT_EXPENSE.forEach { (n, c) -> store.save(T.category, Category(householdId = hid, name = n, kind = CategoryKind.EXPENSE, color = c, isDefault = true)) }
-        DEFAULT_INCOME.forEach { (n, c) -> store.save(T.category, Category(householdId = hid, name = n, kind = CategoryKind.INCOME, color = c, isDefault = true)) }
-        DEFAULT_LOCATIONS.forEachIndexed { i, n -> store.save(T.location, StorageLocation(householdId = hid, name = n, sortOrder = i)) }
-        store.save(T.list, ShoppingList(householdId = hid, name = "Mercado"))
+        listOf(Defaults.CASH to AccountType.CASH, Defaults.SAVINGS to AccountType.SAVINGS).forEach { (d, t) -> store.save(T.account, Account(householdId = hid, name = d.label, type = t)) }
+        (Defaults.EXPENSE_CATEGORIES + Defaults.INCOME_CATEGORIES).forEach { d ->
+            store.save(T.category, Category(householdId = hid, name = d.label, kind = d.kind!!, color = d.color!!, isDefault = true))
+        }
+        Defaults.LOCATIONS.forEachIndexed { i, d -> store.save(T.location, StorageLocation(householdId = hid, name = d.label, sortOrder = i)) }
+        store.save(T.list, ShoppingList(householdId = hid, name = Defaults.GROCERY_LIST.label))
     }
 
     /** Creates a household for a new user and makes it the active session. */
     fun createFor(userKey: String, name: String, email: String, cloud: Boolean, localUserId: Long?): Session {
-        val h = Household(name = "Hogar de ${name.substringBefore(' ')}", ownerUid = if (cloud) userKey else null)
+        val h = Household(name = Defaults.householdName(name.substringBefore(' ')), ownerUid = if (cloud) userKey else null)
         upsertHousehold(h, Member(h.id, userKey, name, "OWNER"))
         val s = Session(userKey, name, email, h.id, cloud, localUserId)
         sessions.set(s)
@@ -147,7 +149,7 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
             val tag = migrate(r) ?: return@forEach
             store.db.execSQL("UPDATE records SET migrated_entity = ? WHERE id = ?", arrayOf<Any>(tag, rowId))
         }
-        if (rows.isNotEmpty()) store.logAutomation("household", store.hid, "${rows.size} registros anteriores migrados a los nuevos módulos")
+        if (rows.isNotEmpty()) store.logAutomation("household", store.hid, tr("${rows.size} registros anteriores migrados a los nuevos módulos", "${rows.size} older records migrated to the new modules"))
         rows.size
     }
 
@@ -160,21 +162,22 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
         fun account(type: AccountType) = store.list(T.account, "archived = 0").let { all -> all.firstOrNull { it.type == type } ?: all.first() }
         fun category(name: String, kind: CategoryKind) = store.list(T.category, "name = ? COLLATE NOCASE AND kind = ?", listOf(name, kind.name)).firstOrNull()
             ?: store.save(T.category, Category(householdId = hid, name = name, kind = kind))
+        fun category(d: Defaults, kind: CategoryKind) = d.firstIn(store.list(T.category, "kind = ?", listOf(kind.name))) { it.name } ?: category(d.label, kind)
         when (r.module) {
             "finance", "payments" -> {
                 if (r.amountMinor <= 0 || r.kind == "avoided") return@tx null
                 val txn = when (if (r.module == "payments") "expense" else r.kind) {
                     "income" -> Txn(householdId = hid, type = TxnType.INCOME, amountMinor = r.amountMinor, accountId = account(AccountType.CASH).id,
-                        categoryId = category("Otros ingresos", CategoryKind.INCOME).id, occurredOn = fallbackDate.toString(), description = r.title)
+                        categoryId = category(Defaults.OTHER_INCOME, CategoryKind.INCOME).id, occurredOn = fallbackDate.toString(), description = r.title)
                     "saving" -> Txn(householdId = hid, type = TxnType.TRANSFER, amountMinor = r.amountMinor, accountId = account(AccountType.CASH).id,
                         toAccountId = account(AccountType.SAVINGS).id, occurredOn = fallbackDate.toString(), description = r.title)
                     else -> Txn(householdId = hid, type = TxnType.EXPENSE, amountMinor = r.amountMinor, accountId = account(AccountType.CASH).id,
-                        categoryId = category("Otros", CategoryKind.EXPENSE).id, occurredOn = fallbackDate.toString(), description = r.title)
+                        categoryId = category(Defaults.OTHER_EXPENSE, CategoryKind.EXPENSE).id, occurredOn = fallbackDate.toString(), description = r.title)
                 }
                 "fin_transaction:" + store.save(T.txn, txn).id
             }
             "subscriptions" -> "bill:" + store.save(T.bill, Bill(householdId = hid, name = r.title, payee = notes,
-                categoryId = category("Suscripciones", CategoryKind.EXPENSE).id, expectedAmountMinor = r.amountMinor.takeIf { it > 0 },
+                categoryId = category(Defaults.SUBSCRIPTIONS, CategoryKind.EXPENSE).id, expectedAmountMinor = r.amountMinor.takeIf { it > 0 },
                 recurrenceRule = "FREQ=MONTHLY;BYMONTHDAY=${fallbackDate.dayOfMonth}", nextDueOn = (date ?: Dates.today()).toString(),
                 active = r.status != "Pausado" && r.status != "Completado")).id
             "budgets" -> {
@@ -183,9 +186,9 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
                 "budget:" + store.save(T.budget, Budget(householdId = hid, month = Dates.month(), categoryId = cat.id, limitMinor = r.amountMinor)).id
             }
             "groceries", "home_shopping" -> {
-                val listName = if (r.module == "groceries") "Mercado" else "Compras del hogar"
-                val list = store.list(T.list, "name = ? AND status = 'ACTIVE'", listOf(listName)).firstOrNull()
-                    ?: store.save(T.list, ShoppingList(householdId = hid, name = listName))
+                val listDefault = if (r.module == "groceries") Defaults.GROCERY_LIST else Defaults.HOME_LIST
+                val list = listDefault.firstIn(store.list(T.list, "status = 'ACTIVE'")) { it.name }
+                    ?: store.save(T.list, ShoppingList(householdId = hid, name = listDefault.label))
                 val product = store.list(T.product, "name = ? COLLATE NOCASE", listOf(r.title.trim())).firstOrNull()
                     ?: store.save(T.product, Product(householdId = hid, name = r.title.trim()))
                 val status = when (r.status) { "Comprado" -> ItemStatus.PURCHASED; "Descartado" -> ItemStatus.SKIPPED; else -> ItemStatus.PENDING }
@@ -195,7 +198,7 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
             "inventory", "pantry" -> {
                 val product = store.list(T.product, "name = ? COLLATE NOCASE", listOf(r.title.trim())).firstOrNull()
                     ?: store.save(T.product, Product(householdId = hid, name = r.title.trim(), category = notes?.take(40)))
-                val loc = store.list(T.location, "name = ?", listOf(if (r.module == "pantry") "Despensa" else "Lavandería")).firstOrNull()
+                val loc = (if (r.module == "pantry") Defaults.PANTRY else Defaults.LAUNDRY_ROOM).firstIn(store.list(T.location)) { it.name }
                 "inventory_item:" + store.save(T.inventory, InventoryItem(householdId = hid, productId = product.id, locationId = loc?.id,
                     quantityMilli = 1000, unit = "un", expiresOn = if (r.module == "pantry") date?.toString() else null)).id
             }
@@ -211,12 +214,5 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
     companion object {
         fun isAvoidedExpense(r: LegacyRecord) = r.module == "finance" && r.kind == "avoided"
         val MIGRATABLE = listOf("finance", "payments", "subscriptions", "budgets", "groceries", "home_shopping", "inventory", "pantry", "tasks", "reminders")
-        val DEFAULT_EXPENSE = listOf(
-            "Mercado" to "green", "Servicios públicos" to "blue", "Arriendo/Administración" to "purple", "Transporte" to "orange",
-            "Salud" to "red", "Aseo y hogar" to "teal", "Mantenimiento" to "brown", "Entretenimiento" to "pink",
-            "Suscripciones" to "indigo", "Educación" to "cyan", "Otros" to "gray",
-        )
-        val DEFAULT_INCOME = listOf("Salario" to "green", "Otros ingresos" to "teal")
-        val DEFAULT_LOCATIONS = listOf("Nevera", "Congelador", "Despensa", "Baño", "Lavandería")
     }
 }

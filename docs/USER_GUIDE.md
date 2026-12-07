@@ -1,14 +1,18 @@
-# Guía de uso
+# User guide
 
-1. **Cuenta:** pulsa *Crear una cuenta nueva*. Se crea tu hogar con cuentas (Efectivo, Ahorros), categorías, ubicaciones de inventario y la lista "Mercado".
-2. **Inicio:** balance del mes, acciones rápidas (gasto, ingreso, compra, tarea), alertas, próximos 7 días, presupuestos y cuentas. En *Ajustes → Tarjetas del inicio* eliges qué se muestra.
-3. **Finanzas:** movimientos por mes, presupuestos por categoría (aviso al 80 % y 100 %), facturas recurrentes con botón *Pagar* (crea el gasto y pasa al siguiente vencimiento), cuentas, metas de ahorro y categorías.
-4. **Compras:** marca lo comprado con su precio; al *Cerrar compra* se registra el gasto y lo comprado entra al inventario. La tarjeta de bajo inventario agrega lo que falta.
-5. **Inventario:** existencias por ubicación, mínimo deseado y vencimiento; botones − y + para consumir o reponer.
-6. **Comidas:** plan semanal, recetas con ingredientes, *Agregar faltantes a compras* y *Preparada* (descuenta el inventario).
-7. **Tareas y recordatorios:** prioridad, fecha, hora y repetición. Al completar una tarea recurrente se crea la siguiente. Las notificaciones permiten *Posponer 1 h* o *Hecho*.
-8. **Más:** calendario con todo lo programado, lavandería, residuos, mantenimiento (reparaciones, preventivo, activos y garantías), documentos con vencimiento, reportes mensuales (botón *Compartir* para enviarlos por correo), historial y ajustes.
+1. **Account:** tap *Create a new account*. Your household is created with accounts (Cash, Savings), categories, inventory locations and the "Groceries" list.
+2. **Home:** the month's balance, quick actions (expense, income, purchase, task), alerts, the next 7 days, budgets and accounts. In *Settings → Home cards* you choose what is shown.
+3. **Finances:** transactions by month, budgets per category (alert at 80 % and 100 %), recurring bills with a *Pay* button (creates the expense and moves to the next due date), accounts, savings goals and categories.
+4. **Shopping:** check off what you bought with its price; *Finish shopping* records the expense and moves what you bought into inventory. The low-stock card adds what's missing.
+5. **Inventory:** stock by location, desired minimum and expiration date; − and + buttons to consume or restock.
+6. **Meals:** weekly plan, recipes with ingredients, *Add missing to shopping* and *Mark cooked* (deducts from inventory).
+7. **Tasks and reminders:** priority, date, time and repetition. Completing a recurring task creates the next one. Notifications offer *Snooze 1 h* or *Done*.
+8. **More:** a calendar with everything scheduled, laundry, waste, maintenance (repairs, preventive, assets and warranties), documents with expiration dates, monthly reports (*Share* button to send them by email), history and settings.
 
-**Moneda:** en *Ajustes → Moneda* eliges **COP** (`$ 1.000.000`) o **USD** (`US$ 1,000.00`). El cambio afecta cómo se muestran los valores; no convierte los montos ya registrados. Al escribir valores sirven los dos estilos: `1.000.000`, `1,000,000`, `1,000.50` o `1.000,50`. Las fechas, con el selector de calendario.
+**Currency:** in *Settings → Currency* you choose **COP** (`$ 1.000.000`) or **USD** (`US$ 1,000.00`). The change affects how amounts are displayed; it doesn't convert amounts already recorded. When typing amounts, both styles work: `1.000.000`, `1,000,000`, `1,000.50` or `1.000,50`. Dates are entered with the calendar picker.
 
-Sin Firebase configurado, los datos quedan solo en el teléfono. Con Firebase, se guardan primero en el teléfono y se suben solos cuando hay conexión.
+## Language
+
+The app is in English by default. To use Spanish, choose **English / Español** in *Settings → Language*, or on the sign-in screen before you sign in. The choice is saved on this phone. Switching language also renames the categories, accounts, storage locations and lists the app created for you (e.g. "Groceries" ↔ "Mercado"); anything you named yourself stays as it is. Dates follow the chosen language ("Dec 6, 2026" / "6 dic 2026").
+
+Without Firebase configured, data stays only on the phone. With Firebase, it is saved on the phone first and uploaded automatically when there is a connection.

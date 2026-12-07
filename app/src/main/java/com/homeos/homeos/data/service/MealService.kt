@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import com.homeos.homeos.core.Qty
 import com.homeos.homeos.data.db.Store
 import com.homeos.homeos.data.db.T
@@ -39,7 +40,7 @@ class MealService(private val store: Store, private val inventory: InventoryServ
     fun mealsOn(date: String) = store.list(T.meal, "planned_on = ?", listOf(date))
 
     fun saveMeal(m: MealPlanEntry): MealPlanEntry {
-        require(m.recipeId != null || !m.note.isNullOrBlank()) { "Elige una receta o escribe la comida." }
+        require(m.recipeId != null || !m.note.isNullOrBlank()) { tr("Elige una receta o escribe la comida.", "Choose a recipe or type the meal.") }
         return store.save(T.meal, m)
     }
     fun deleteMeal(id: String) = store.softDelete("meal_plan_entry", id)
@@ -66,14 +67,14 @@ class MealService(private val store: Store, private val inventory: InventoryServ
     fun addMissingToList(listId: String, from: LocalDate, to: LocalDate): Int = store.tx {
         val missing = needs(from, to).filter { it.missingMilli > 0 }
         missing.forEach { shopping.addItem(listId, it.product.name, it.missingMilli, it.unit, origin = ItemOrigin.MEAL_PLAN) }
-        if (missing.isNotEmpty()) store.logAutomation("shopping_list", listId, "${missing.size} ingredientes del plan de comidas agregados a la lista")
+        if (missing.isNotEmpty()) store.logAutomation("shopping_list", listId, if (missing.size == 1) tr("1 ingrediente del plan de comidas agregado a la lista", "1 meal plan ingredient added to the list") else tr("${missing.size} ingredientes del plan de comidas agregados a la lista", "${missing.size} meal plan ingredients added to the list"))
         missing.size
     }
 
     /** A7: marks a meal as cooked and consumes its ingredients from inventory. Returns consumed ingredient count. */
     fun cook(mealId: String): Int = store.tx {
         val m = store.get(T.meal, mealId) ?: return@tx 0
-        store.save(T.meal, m.copy(status = MealStatus.COOKED), "Comida preparada")
+        store.save(T.meal, m.copy(status = MealStatus.COOKED), tr("Comida preparada", "Meal cooked"))
         val detail = m.recipeId?.let { recipe(it) } ?: return@tx 0
         val factor = (m.servings ?: detail.recipe.servings).toDouble() / detail.recipe.servings
         var count = 0
@@ -81,7 +82,7 @@ class MealService(private val store: Store, private val inventory: InventoryServ
             val consumed = inventory.consume(row.product.id, (row.ingredient.quantityMilli * factor).toLong(), row.ingredient.unit, MovementReason.MEAL, "MEAL", m.id)
             if (consumed > 0) count++
         }
-        store.logAutomation("meal_plan_entry", m.id, "Se descontaron $count ingredientes de “${detail.recipe.name}” del inventario")
+        store.logAutomation("meal_plan_entry", m.id, if (count == 1) tr("Se descontó 1 ingrediente de “${detail.recipe.name}” del inventario", "1 ingredient of “${detail.recipe.name}” deducted from inventory") else tr("Se descontaron $count ingredientes de “${detail.recipe.name}” del inventario", "$count ingredients of “${detail.recipe.name}” deducted from inventory"))
         count
     }
 

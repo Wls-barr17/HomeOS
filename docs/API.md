@@ -1,8 +1,8 @@
-# APIs y servicios
+# APIs and services
 
-La app no llama a APIs HTTP propias ni de terceros. Usa:
+The app does not call any HTTP APIs of its own or from third parties. It uses:
 
-- **Firebase Authentication** (correo y contraseña) y **Cloud Firestore** a través del SDK de Android, solo si existe `app/google-services.json`. Estructura y reglas en [ARCHITECTURE.md](ARCHITECTURE.md) §4.
-- APIs del sistema Android: AlarmManager, WorkManager, notificaciones, selector de documentos (`ACTION_OPEN_DOCUMENT`), `FileProvider` y `ACTION_SEND` para compartir reportes.
+- **Firebase Authentication** (email and password) and **Cloud Firestore** through the Android SDK, only if `app/google-services.json` exists. Structure and rules in [ARCHITECTURE.md](ARCHITECTURE.md) §4.
+- Android system APIs: AlarmManager, WorkManager, notifications, document picker (`ACTION_OPEN_DOCUMENT`), `FileProvider` and `ACTION_SEND` to share reports.
 
-Integraciones previstas (fase 4): precios de D1/Ara (desde Cloud Functions, para no exponer claves), FCM.
+Planned integrations (phase 4): D1/Ara prices (from Cloud Functions, so keys are not exposed), FCM.

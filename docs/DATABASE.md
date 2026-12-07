@@ -1,24 +1,24 @@
-# HomeOS — Modelo de datos
+# HomeOS — Data model
 
-Versión 1.0 · 2026-12-06 · Local: SQLite (`homeos_local.db`, `SQLiteOpenHelper`, esquema v2) · Nube: Cloud Firestore
+Version 1.0 · 2026-12-06 · Local: SQLite (`homeos_local.db`, `SQLiteOpenHelper`, schema v2) · Cloud: Cloud Firestore
 
-SQLite es la fuente de verdad en el dispositivo. Cada tabla sincronizable tiene una colección en Firestore con **los mismos nombres de columna (snake_case)**, bajo `households/{hid}/…` (ver [ARCHITECTURE.md](ARCHITECTURE.md) §4).
+SQLite is the source of truth on the device. Each syncable table has a Firestore collection with **the same column names (snake_case)**, under `households/{hid}/…` (see [ARCHITECTURE.md](ARCHITECTURE.md) §4).
 
-## 1. Convenciones
+## 1. Conventions
 
-| Convención | Regla |
+| Convention | Rule |
 |---|---|
-| IDs | `TEXT` con UUID (`UUID.randomUUID()`), generado en el teléfono. Es también el ID del documento en Firestore. Las tablas v1 (`users`, `records`) conservan su `INTEGER AUTOINCREMENT`. |
-| Pertenencia | Toda tabla de negocio tiene `household_id`. `Store.list` siempre filtra por él y excluye filas borradas. |
-| Columnas comunes | `created_by TEXT`, `created_at INTEGER`, `updated_at INTEGER`, `deleted_at INTEGER` (borrado lógico), `version INTEGER`, `server_updated_at INTEGER` (sello de tiempo de Firestore de la última versión recibida). Abajo se abrevian como `/* comunes */`. |
-| Instantes | `INTEGER` en milisegundos Unix (UTC). |
-| Fechas de calendario | `TEXT` en formato `YYYY-MM-DD` (vencimientos, comidas). La zona horaria es la del hogar. |
-| Dinero | `INTEGER` en unidades menores (`*_minor`), igual que en v1. La moneda está en `household`. |
-| Cantidades | `INTEGER` en milésimas (`quantity_milli`: 1,5 kg = 1500) + `unit TEXT`. Se evita `REAL` para no acumular errores de redondeo. |
-| Booleanos | `INTEGER` 0/1. |
-| Enumeraciones | `TEXT` + `CHECK (x IN (…))`. |
-| Recurrencia | `recurrence_rule TEXT` con una RRULE, p. ej. `FREQ=MONTHLY;BYMONTHDAY=5`. |
-| Claves foráneas | `PRAGMA foreign_keys` está activo (ya lo hace `onConfigure`). |
+| IDs | `TEXT` with a UUID (`UUID.randomUUID()`), generated on the phone. It is also the Firestore document ID. The v1 tables (`users`, `records`) keep their `INTEGER AUTOINCREMENT`. |
+| Ownership | Every business table has `household_id`. `Store.list` always filters by it and excludes deleted rows. |
+| Common columns | `created_by TEXT`, `created_at INTEGER`, `updated_at INTEGER`, `deleted_at INTEGER` (soft delete), `version INTEGER`, `server_updated_at INTEGER` (Firestore timestamp of the latest version received). Abbreviated below as `/* comunes */`. |
+| Instants | `INTEGER` in Unix milliseconds (UTC). |
+| Calendar dates | `TEXT` in `YYYY-MM-DD` format (due dates, meals). The time zone is the household's. |
+| Money | `INTEGER` in minor units (`*_minor`), same as v1. The currency is in `household`. |
+| Quantities | `INTEGER` in thousandths (`quantity_milli`: 1.5 kg = 1500) + `unit TEXT`. `REAL` is avoided so rounding errors don't accumulate. |
+| Booleans | `INTEGER` 0/1. |
+| Enumerations | `TEXT` + `CHECK (x IN (…))`. |
+| Recurrence | `recurrence_rule TEXT` with an RRULE, e.g. `FREQ=MONTHLY;BYMONTHDAY=5`. |
+| Foreign keys | `PRAGMA foreign_keys` is on (already done in `onConfigure`). |
 
 ```sql
 /* comunes */
@@ -26,45 +26,45 @@ created_by TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
 deleted_at INTEGER, version INTEGER NOT NULL DEFAULT 1, server_updated_at INTEGER
 ```
 
-## 2. Diagrama (núcleo)
+## 2. Diagram (core)
 
 ```mermaid
 erDiagram
-  USERS ||--o{ HOUSEHOLD_MEMBER : "cuenta local"
-  HOUSEHOLD ||--o{ HOUSEHOLD_MEMBER : tiene
-  HOUSEHOLD ||--o{ ACCOUNT : tiene
-  HOUSEHOLD ||--o{ CATEGORY : tiene
-  ACCOUNT ||--o{ FIN_TRANSACTION : registra
-  CATEGORY ||--o{ FIN_TRANSACTION : clasifica
-  CATEGORY ||--o{ BUDGET : limita
-  BILL ||--o{ FIN_TRANSACTION : "pago de"
-  PRODUCT ||--o{ INVENTORY_ITEM : "existencia de"
-  STORAGE_LOCATION ||--o{ INVENTORY_ITEM : guarda
-  INVENTORY_ITEM ||--o{ INVENTORY_MOVEMENT : historial
-  SHOPPING_LIST ||--o{ SHOPPING_ITEM : contiene
-  PRODUCT ||--o{ SHOPPING_ITEM : referencia
-  SHOPPING_LIST ||--o| FIN_TRANSACTION : "genera gasto"
-  HOUSEHOLD ||--o{ TASK : tiene
-  HOUSEHOLD ||--o{ REMINDER : tiene
+  USERS ||--o{ HOUSEHOLD_MEMBER : "local account"
+  HOUSEHOLD ||--o{ HOUSEHOLD_MEMBER : has
+  HOUSEHOLD ||--o{ ACCOUNT : has
+  HOUSEHOLD ||--o{ CATEGORY : has
+  ACCOUNT ||--o{ FIN_TRANSACTION : records
+  CATEGORY ||--o{ FIN_TRANSACTION : classifies
+  CATEGORY ||--o{ BUDGET : limits
+  BILL ||--o{ FIN_TRANSACTION : "payment of"
+  PRODUCT ||--o{ INVENTORY_ITEM : "stock of"
+  STORAGE_LOCATION ||--o{ INVENTORY_ITEM : stores
+  INVENTORY_ITEM ||--o{ INVENTORY_MOVEMENT : history
+  SHOPPING_LIST ||--o{ SHOPPING_ITEM : contains
+  PRODUCT ||--o{ SHOPPING_ITEM : references
+  SHOPPING_LIST ||--o| FIN_TRANSACTION : "generates expense"
+  HOUSEHOLD ||--o{ TASK : has
+  HOUSEHOLD ||--o{ REMINDER : has
 ```
 
-## 3. Esquema
+## 3. Schema
 
-`DATABASE_VERSION = 2`. El DDL completo está en [`data/db/Schema.kt`](../app/src/main/java/com/homeos/homeos/data/db/Schema.kt) y es la única fuente de verdad; aquí solo se resume.
+`DATABASE_VERSION = 2`. The full DDL is in [`data/db/Schema.kt`](../app/src/main/java/com/homeos/homeos/data/db/Schema.kt) and is the only source of truth; this is just a summary.
 
-- `onCreate` crea las tablas v1 (`users`, `records`) y luego todo el esquema v2.
-- `onUpgrade` (1 → 2) agrega `records.migrated_entity` y crea el esquema v2. Los datos se migran al iniciar sesión (§5), porque la migración necesita saber a qué hogar pertenecen.
-- Cada tabla de negocio tiene un índice `<tabla>_live (household_id, deleted_at)`.
-- **No hay índices UNIQUE** de negocio: dos teléfonos offline podrían crear el mismo producto o presupuesto y la sincronización fallaría. Los servicios evitan los duplicados (ADR-11).
+- `onCreate` creates the v1 tables (`users`, `records`) and then the whole v2 schema.
+- `onUpgrade` (1 → 2) adds `records.migrated_entity` and creates the v2 schema. Data is migrated at sign-in (§5), because the migration needs to know which household it belongs to.
+- Each business table has an index `<table>_live (household_id, deleted_at)`.
+- **There are no business UNIQUE indexes:** two offline phones could create the same product or budget and sync would fail. The services prevent duplicates (ADR-11).
 
-## 4. Tablas
+## 4. Tables
 
-| Tabla | Colección Firestore | Columnas principales (además de `id`, `household_id` y las comunes) |
+| Table | Firestore collection | Main columns (besides `id`, `household_id` and the common ones) |
 |---|---|---|
 | `household` | `households/{hid}` | name, currency (COP), timezone (America/Bogota), owner_uid |
 | `household_member` | `members/{uid}` | user_key, display_name, role (OWNER/ADMIN/MEMBER), joined_at |
-| `sync_outbox` | — (local) | collection, entity_id, payload (JSON de la fila), attempts, last_error |
-| `sync_state` | — (local) | collection, cursor_ms (último `server_updated_at` recibido) |
+| `sync_outbox` | — (local) | collection, entity_id, payload (row JSON), attempts, last_error |
+| `sync_state` | — (local) | collection, cursor_ms (latest `server_updated_at` received) |
 | `activity_log` | `activity` | actor_key, entity_type, entity_id, action (CREATE/UPDATE/DELETE/AUTOMATION), summary |
 | `account` | `accounts` | name, type (CASH/BANK/SAVINGS/CREDIT/OTHER), opening_balance_minor, archived |
 | `category` | `categories` | parent_id, name, kind (EXPENSE/INCOME), color, icon, is_default, archived |
@@ -76,13 +76,13 @@ erDiagram
 | `storage_location` | `locations` | name, sort_order |
 | `inventory_item` | `inventoryItems` | product_id, location_id, quantity_milli, unit, min_quantity_milli, expires_on, opened_on |
 | `inventory_movement` | `inventoryMovements` | inventory_item_id, delta_milli, reason, occurred_at, source_type, source_id |
-| `shopping_list` | `shoppingLists` | name, store_name, status (ACTIVE/COMPLETED/ARCHIVED), completed_at (el gasto generado apunta a la lista con `fin_transaction.shopping_list_id`) |
-| `shopping_item` | `shoppingItems` | list_id, product_id, name, quantity_milli, unit, priority, status (PENDING/PURCHASED/SKIPPED), estimated_price_minor (por unidad), actual_price_minor (total de la línea), origin (MANUAL/LOW_STOCK/MEAL_PLAN), purchased_at, sort_order |
+| `shopping_list` | `shoppingLists` | name, store_name, status (ACTIVE/COMPLETED/ARCHIVED), completed_at (the generated expense points to the list via `fin_transaction.shopping_list_id`) |
+| `shopping_item` | `shoppingItems` | list_id, product_id, name, quantity_milli, unit, priority, status (PENDING/PURCHASED/SKIPPED), estimated_price_minor (per unit), actual_price_minor (line total), origin (MANUAL/LOW_STOCK/MEAL_PLAN), purchased_at, sort_order |
 | `task` | `tasks` | title, description, area, priority, status (TODO/IN_PROGRESS/DONE/CANCELLED), due_on, due_time, recurrence_rule, series_id, assignee_key, completed_at |
 | `reminder` | `reminders` | title, body, remind_at, recurrence_rule, source_type, source_id, active |
 | `recipe` | `recipes` | name, servings, prep_minutes, instructions |
 | `recipe_ingredient` | `recipeIngredients` | recipe_id, product_id, quantity_milli, unit, optional |
-| `meal_plan_entry` | `mealPlan` | planned_on, slot (BREAKFAST/LUNCH/DINNER/SNACK), recipe_id o note, servings, status (PLANNED/COOKED/SKIPPED) |
+| `meal_plan_entry` | `mealPlan` | planned_on, slot (BREAKFAST/LUNCH/DINNER/SNACK), recipe_id or note, servings, status (PLANNED/COOKED/SKIPPED) |
 | `calendar_event` | `events` | title, description, location, starts_at, ends_at, all_day, recurrence_rule |
 | `laundry_load` | `laundryLoads` | started_at, clothing_type, cycle, temperature_c, cycle_minutes, status (WASHING/DRYING/DONE), finished_at, cost_minor, notes |
 | `waste_schedule` | `wasteSchedules` | waste_type, recurrence_rule, anchor_on, collection_time, remind_minutes_before, notes, active |
@@ -91,52 +91,58 @@ erDiagram
 | `maintenance_plan` | `maintenancePlans` | asset_id, title, recurrence_rule, next_due_on, estimated_cost_minor, active |
 | `document` | `documents` | title, type, file_name, mime_type, size_bytes, local_path, issued_on, expires_on, linked_type, linked_id |
 
-Los nombres exactos de columnas y sus `CHECK` están en `Schema.kt`. Las colecciones se sincronizan en el orden de `Schema.SYNCED` (padres antes que hijos).
+The exact column names and their `CHECK`s are in `Schema.kt`. Collections are synced in `Schema.SYNCED` order (parents before children).
 
-**Pendiente (fase 4):** `store`, `store_product`, `price_observation` para precios de tiendas. El reporte mensual no se guarda: se calcula al abrirlo.
+**Pending (phase 4):** `store`, `store_product`, `price_observation` for store prices. The monthly report isn't stored: it is computed when opened.
 
-## 5. Migración de los registros v1
+## 5. Migration of v1 records
 
-La ejecuta `HouseholdService.migrateLocal` (registros locales) y `AuthService` (registros v1 en Firestore, una sola vez por cuenta) al iniciar sesión. La fila original se conserva y se marca con `migrated_entity = 'tabla:id'`; el formulario genérico ya no la muestra.
+It is run by `HouseholdService.migrateLocal` (local records) and `AuthService` (v1 records in Firestore, only once per account) at sign-in. The original row is kept and marked with `migrated_entity = 'table:id'`; the generic form no longer shows it.
 
-| `records.module` | Destino | Mapeo |
+Category, account and list names below are the seed records (§6); they are created in the active language — the Spanish name is shown in parentheses.
+
+| `records.module` | Target | Mapping |
 |---|---|---|
-| `finance` | `fin_transaction` | income→INCOME ("Otros ingresos"), expense→EXPENSE ("Otros"), saving→TRANSFER de Efectivo a Ahorros; fecha = `due_date` o la de creación. `avoided` pasa al módulo genérico **Gastos evitados**. Montos en 0 no se migran. |
-| `payments` | `fin_transaction` | EXPENSE, categoría "Otros". |
-| `subscriptions` | `bill` | Monto esperado, `FREQ=MONTHLY;BYMONTHDAY=<día>`, categoría "Suscripciones"; Pausado/Completado → inactiva. |
-| `budgets` | `budget` | Categoría con el nombre del título (se crea si no existe); mes actual. |
-| `groceries`, `home_shopping` | `shopping_item` | Listas "Mercado" y "Compras del hogar"; Comprado→PURCHASED, Descartado→SKIPPED. |
-| `inventory`, `pantry` | `product` + `inventory_item` | 1 un; en `pantry` la fecha es el vencimiento y va a "Despensa". |
-| `tasks` | `task` | En progreso→IN_PROGRESS, Completado→DONE, resto→TODO. |
-| `reminders` | `reminder` | `due_date` a las 9:00; sin fecha o en el pasado → inactivo. |
-| `habits`, `goals`, `avoided` | se quedan en `records` | Siguen con el formulario genérico ("Más → Otros registros"). |
-| `savings`, `categories`, `reports`, `laundry`, `maintenance`, `calendar` | se quedan en `records` | Ya tienen pantalla propia; si la cuenta tenía registros de estos módulos, aparecen en "Otros registros" para no ocultarlos. |
+| `finance` | `fin_transaction` | income→INCOME ("Other income" / "Otros ingresos"), expense→EXPENSE ("Other" / "Otros"), saving→TRANSFER from Cash to Savings; date = `due_date` or the creation date. `avoided` goes to the generic **Avoided expenses** module. Zero amounts are not migrated. |
+| `payments` | `fin_transaction` | EXPENSE, category "Other" ("Otros"). |
+| `subscriptions` | `bill` | Expected amount, `FREQ=MONTHLY;BYMONTHDAY=<day>`, category "Subscriptions" ("Suscripciones"); Paused/Completed → inactive. |
+| `budgets` | `budget` | Category named after the title (created if it doesn't exist); current month. |
+| `groceries`, `home_shopping` | `shopping_item` | Lists "Groceries" ("Mercado") and "Home shopping" ("Compras del hogar"); Purchased→PURCHASED, Discarded→SKIPPED. |
+| `inventory`, `pantry` | `product` + `inventory_item` | 1 unit; in `pantry` the date is the expiration date and it goes to "Pantry" ("Despensa"). |
+| `tasks` | `task` | In progress→IN_PROGRESS, Completed→DONE, everything else→TODO. |
+| `reminders` | `reminder` | `due_date` at 9:00; no date or in the past → inactive. |
+| `habits`, `goals`, `avoided` | stay in `records` | Still use the generic form ("More → Other records"). |
+| `savings`, `categories`, `reports`, `laundry`, `maintenance`, `calendar` | stay in `records` | They already have their own screen; if the account had records from these modules, they appear in "Other records" so they aren't hidden. |
 
-Prueba: `HomeIntegrationTest.migratesV1RecordsIntoTypedTablesWithoutLosingAnything` crea una base v1 real, inicia sesión dos veces y verifica cada mapeo y que no se duplica nada.
+Test: `HomeIntegrationTest.migratesV1RecordsIntoTypedTablesWithoutLosingAnything` creates a real v1 database, signs in twice and checks every mapping and that nothing is duplicated.
 
-## 6. Datos semilla al crear un hogar
+## 6. Seed data when a household is created
 
-- **Cuentas:** Efectivo, Ahorros.
-- **Categorías de gasto:** Mercado, Servicios públicos, Arriendo/Administración, Transporte, Salud, Aseo y hogar, Mantenimiento, Entretenimiento, Suscripciones, Educación, Otros.
-- **Categorías de ingreso:** Salario, Otros ingresos.
-- **Ubicaciones:** Nevera, Congelador, Despensa, Baño, Lavandería.
+Names are created in the active language and declared in `Defaults` (`data/service/Defaults.kt`). When the language changes, records that still have a default name (in either language) are renamed; names the user changed are left alone. The default household name ("Laura's home" / "Hogar de Laura") follows the same rule.
 
-## 7. Reglas de integridad de la aplicación
+- **Accounts:** Cash, Savings (Efectivo, Ahorros).
+- **Expense categories:** Groceries, Utilities, Rent & HOA fees, Transportation, Health, Cleaning & household, Maintenance, Entertainment, Subscriptions, Education, Other (Mercado, Servicios públicos, Arriendo/Administración, Transporte, Salud, Aseo y hogar, Mantenimiento, Entretenimiento, Suscripciones, Educación, Otros).
+- **Income categories:** Salary, Other income (Salario, Otros ingresos).
+- **Locations:** Fridge, Freezer, Pantry, Bathroom, Laundry room (Nevera, Congelador, Despensa, Baño, Lavandería).
+- **Shopping lists:** Groceries (Mercado); "Home shopping" (Compras del hogar) is created by the v1 migration when needed.
 
-Las aplican los servicios (y las reglas de Firestore donde se puede):
+## 7. Application integrity rules
 
-1. Toda escritura pasa por `Store` y, en sesiones de nube, deja su entrada en `sync_outbox` en la misma transacción.
-2. Nombre de producto único por hogar (sin distinguir mayúsculas); un presupuesto por categoría y mes (guardar de nuevo lo actualiza); un pago por vencimiento de factura.
-3. Una transferencia necesita cuenta de destino distinta; ingresos y gastos necesitan categoría del mismo tipo.
-4. `inventory_item.quantity_milli` nunca baja de 0; cada cambio crea su `inventory_movement` en la misma transacción.
-5. Pagar una factura crea el gasto y avanza `next_due_on` según la RRULE en la misma transacción; una factura sin repetición queda inactiva.
-6. Borrar es lógico (`deleted_at`); una categoría en uso se archiva en vez de borrarse.
+Enforced by the services (and by the Firestore rules where possible):
 
-## 8. Consultas clave
+1. Every write goes through `Store` and, in cloud sessions, leaves its entry in `sync_outbox` in the same transaction.
+2. Product name unique per household (case-insensitive); one budget per category and month (saving again updates it); one payment per bill due date.
+3. A transfer needs a different target account; income and expenses need a category of the same kind.
+4. `inventory_item.quantity_milli` never goes below 0; each change creates its `inventory_movement` in the same transaction.
+5. Paying a bill creates the expense and advances `next_due_on` according to the RRULE in the same transaction; a non-repeating bill becomes inactive.
+6. Deletion is soft (`deleted_at`); a category in use is archived instead of deleted.
+7. Seed records are looked up with `Defaults.X.matches(name)` (either language), never by a literal name.
+
+## 8. Key queries
 
 
 ```sql
--- Consumo del presupuesto del mes
+-- Budget usage for the month
 SELECT b.category_id, b.limit_minor, COALESCE(SUM(t.amount_minor), 0) AS spent_minor
 FROM budget b
 LEFT JOIN fin_transaction t
@@ -146,14 +152,14 @@ LEFT JOIN fin_transaction t
 WHERE b.household_id = ? AND b.month = ? AND b.deleted_at IS NULL
 GROUP BY b.category_id, b.limit_minor;
 
--- Productos con bajo inventario
+-- Low-stock products
 SELECT p.id, p.name, SUM(i.quantity_milli) AS qty, MAX(i.min_quantity_milli) AS min_qty
 FROM inventory_item i JOIN product p ON p.id = i.product_id
 WHERE i.household_id = ? AND i.deleted_at IS NULL AND i.min_quantity_milli IS NOT NULL
 GROUP BY p.id, p.name
 HAVING SUM(i.quantity_milli) <= MAX(i.min_quantity_milli);
 
--- Próximos vencimientos de inventario (7 días)
+-- Upcoming inventory expirations (7 days)
 SELECT * FROM inventory_item
 WHERE household_id = ? AND deleted_at IS NULL AND expires_on IS NOT NULL
   AND expires_on <= date('now', '+7 days')

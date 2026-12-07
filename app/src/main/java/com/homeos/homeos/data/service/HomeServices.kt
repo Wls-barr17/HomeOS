@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -20,7 +21,7 @@ class HomeService(private val store: Store, private val reminders: ReminderServi
         val saved = store.save(T.laundry, l)
         val minutes = l.cycleMinutes
         if (l.status != LaundryStatus.DONE && minutes != null && minutes > 0) {
-            reminders.upsertFor(SourceType.LAUNDRY, l.id, "Lavada lista: ${l.clothingType.label}", "El ciclo${l.cycle?.let { " $it" } ?: ""} terminó.", l.startedAt + minutes * 60_000L)
+            reminders.upsertFor(SourceType.LAUNDRY, l.id, tr("Lavada lista: ${l.clothingType.label}", "Load ready: ${l.clothingType.label}"), tr("El ciclo${l.cycle?.let { " $it" } ?: ""} terminó.", "The${l.cycle?.let { " $it" } ?: ""} cycle is done."), l.startedAt + minutes * 60_000L)
         } else reminders.removeFor(SourceType.LAUNDRY, l.id)
         saved
     }
@@ -37,7 +38,7 @@ class HomeService(private val store: Store, private val reminders: ReminderServi
     fun wasteSchedules() = store.list(T.waste, order = "waste_type")
 
     fun saveWaste(w: WasteSchedule): WasteSchedule = store.tx {
-        require(Recurrence.parse(w.recurrenceRule) != null) { "Elige cada cuánto pasa la recolección." }
+        require(Recurrence.parse(w.recurrenceRule) != null) { tr("Elige cada cuánto pasa la recolección.", "Choose how often pickup happens.") }
         val saved = store.save(T.waste, w)
         syncWasteReminder(saved)
         saved
@@ -61,7 +62,7 @@ class HomeService(private val store: Store, private val reminders: ReminderServi
             val rec = Recurrence.parse(w.recurrenceRule)!!
             at = Dates.toMs(rec.nextAfter(Dates.parseIso(w.anchorOn)!!, next), time) - w.remindMinutesBefore * 60_000L
         }
-        reminders.upsertFor(SourceType.WASTE, w.id, "Sacar residuos: ${w.wasteType.label}", "La recolección pasa a las ${time}.", at, w.recurrenceRule)
+        reminders.upsertFor(SourceType.WASTE, w.id, tr("Sacar residuos: ${w.wasteType.label}", "Take out the trash: ${w.wasteType.label}"), tr("La recolección pasa a las ${time}.", "Pickup is at ${time}."), at, w.recurrenceRule)
     }
 
     // ───── Eventos ─────
@@ -97,15 +98,15 @@ class MaintenanceService(private val store: Store, private val reminders: Remind
         val cost = resolved.costMinor
         if (resolved.status == RepairStatus.RESOLVED && cost != null && cost > 0 && accountId != null) {
             val existing = store.list(T.txn, "source_type = 'REPAIR' AND source_id = ?", listOf(r.id)).firstOrNull()
-            val cat = finance.categories(CategoryKind.EXPENSE).firstOrNull { it.name == "Mantenimiento" }?.id ?: finance.categories(CategoryKind.EXPENSE).first().id
+            val cat = finance.categories(CategoryKind.EXPENSE).let { cats -> (Defaults.MAINTENANCE.firstIn(cats) { it.name } ?: cats.first()).id }
             val txn = (existing ?: Txn(householdId = store.hid, type = TxnType.EXPENSE, amountMinor = cost, accountId = accountId, categoryId = cat,
                 occurredOn = resolved.resolvedOn!!, sourceType = "REPAIR", sourceId = r.id))
-                .copy(amountMinor = cost, description = "Reparación: ${r.title}", merchant = r.provider)
+                .copy(amountMinor = cost, description = tr("Reparación: ${r.title}", "Repair: ${r.title}"), merchant = r.provider)
             finance.saveTransaction(txn)
-            if (existing == null) store.logAutomation("repair", r.id, "Costo de la reparación “${r.title}” registrado como gasto")
+            if (existing == null) store.logAutomation("repair", r.id, tr("Costo de la reparación “${r.title}” registrado como gasto", "Cost of repair “${r.title}” recorded as an expense"))
         }
         if (resolved.status == RepairStatus.SCHEDULED && resolved.scheduledOn != null) {
-            Dates.parseIso(resolved.scheduledOn)?.let { reminders.upsertFor(SourceType.REPAIR, r.id, "Reparación: ${r.title}", resolved.provider, Dates.toMs(it, LocalTime.of(8, 0))) }
+            Dates.parseIso(resolved.scheduledOn)?.let { reminders.upsertFor(SourceType.REPAIR, r.id, tr("Reparación: ${r.title}", "Repair: ${r.title}"), resolved.provider, Dates.toMs(it, LocalTime.of(8, 0))) }
         } else reminders.removeFor(SourceType.REPAIR, r.id)
         saved
     }
@@ -124,14 +125,14 @@ class MaintenanceService(private val store: Store, private val reminders: Remind
         val due = Dates.parseIso(p.nextDueOn) ?: Dates.today()
         var next = rec.nextAfter(due, due)
         while (!next.isAfter(Dates.today())) next = rec.nextAfter(due, next)
-        val updated = store.save(T.plan, p.copy(nextDueOn = next.toString()), "Mantenimiento realizado: ${p.title}")
+        val updated = store.save(T.plan, p.copy(nextDueOn = next.toString()), tr("Mantenimiento realizado: ${p.title}", "Maintenance done: ${p.title}"))
         if (costMinor != null && costMinor > 0 && accountId != null) {
-            val cat = finance.categories(CategoryKind.EXPENSE).firstOrNull { it.name == "Mantenimiento" }?.id ?: finance.categories(CategoryKind.EXPENSE).first().id
+            val cat = finance.categories(CategoryKind.EXPENSE).let { cats -> (Defaults.MAINTENANCE.firstIn(cats) { it.name } ?: cats.first()).id }
             finance.saveTransaction(Txn(householdId = store.hid, type = TxnType.EXPENSE, amountMinor = costMinor, accountId = accountId, categoryId = cat,
-                occurredOn = Dates.today().toString(), description = "Mantenimiento: ${p.title}", sourceType = "MAINTENANCE", sourceId = p.id))
+                occurredOn = Dates.today().toString(), description = tr("Mantenimiento: ${p.title}", "Maintenance: ${p.title}"), sourceType = "MAINTENANCE", sourceId = p.id))
         }
         syncPlanReminder(updated)
-        store.logAutomation("maintenance_plan", p.id, "Próximo mantenimiento de “${p.title}”: ${Dates.show(next)}")
+        store.logAutomation("maintenance_plan", p.id, tr("Próximo mantenimiento de “${p.title}”: ${Dates.show(next)}", "Next maintenance for “${p.title}”: ${Dates.show(next)}"))
     }
 
     fun deletePlan(id: String) = store.tx { store.softDelete("maintenance_plan", id); reminders.removeFor(SourceType.MAINTENANCE, id) }
@@ -139,7 +140,7 @@ class MaintenanceService(private val store: Store, private val reminders: Remind
     private fun syncPlanReminder(p: MaintenancePlan) {
         val due = Dates.parseIso(p.nextDueOn)
         if (!p.active || due == null) { reminders.removeFor(SourceType.MAINTENANCE, p.id); return }
-        reminders.upsertFor(SourceType.MAINTENANCE, p.id, "Mantenimiento: ${p.title}", "Programado para hoy.", Dates.toMs(due, LocalTime.of(9, 0)))
+        reminders.upsertFor(SourceType.MAINTENANCE, p.id, tr("Mantenimiento: ${p.title}", "Maintenance: ${p.title}"), tr("Programado para hoy.", "Scheduled for today."), Dates.toMs(due, LocalTime.of(9, 0)))
     }
 }
 
@@ -151,7 +152,7 @@ class DocumentService(private val store: Store, private val context: Context) {
 
     fun import(uri: Uri, title: String, type: DocType, issuedOn: String?, expiresOn: String?, linkedType: String?, linkedId: String?): HomeDocument {
         val resolver = context.contentResolver
-        var name = "documento"; var size = 0L
+        var name = tr("documento", "document"); var size = 0L
         resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
             if (c.moveToFirst()) { name = c.getString(0) ?: name; size = if (c.isNull(1)) 0 else c.getLong(1) }
         }
@@ -161,7 +162,7 @@ class DocumentService(private val store: Store, private val context: Context) {
         val dir = File(context.filesDir, "documents").apply { mkdirs() }
         val ext = name.substringAfterLast('.', "").take(8).let { if (it.isBlank()) "" else ".$it" }
         val file = File(dir, doc.id + ext)
-        resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: error("No se pudo leer el archivo.")
+        resolver.openInputStream(uri)?.use { input -> file.outputStream().use { input.copyTo(it) } } ?: error(tr("No se pudo leer el archivo.", "Couldn't read the file."))
         return store.save(T.document, doc.copy(localPath = file.absolutePath, sizeBytes = file.length()))
     }
 

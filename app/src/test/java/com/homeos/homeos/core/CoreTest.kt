@@ -58,9 +58,19 @@ class RecurrenceTest {
         assertEquals(d("2025-02-28"), y.nextAfter(d("2024-02-29"), d("2024-02-29")))
     }
 
-    @Test fun describesInSpanish() {
-        assertEquals("Cada mes (día 5)", Recurrence.describe("FREQ=MONTHLY;BYMONTHDAY=5"))
-        assertEquals("No se repite", Recurrence.describe(null))
+    @Test fun describesInEachLanguage() {
+        try {
+            I18n.set(Lang.EN)
+            assertEquals("Monthly (day 5)", Recurrence.describe("FREQ=MONTHLY;BYMONTHDAY=5"))
+            assertEquals("Every 2 weeks (Mon, Thu)", Recurrence.describe("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH"))
+            assertEquals("Does not repeat", Recurrence.describe(null))
+            I18n.set(Lang.ES)
+            assertEquals("Cada mes (día 5)", Recurrence.describe("FREQ=MONTHLY;BYMONTHDAY=5"))
+            assertEquals("Cada 2 semanas (lun, jue)", Recurrence.describe("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH"))
+            assertEquals("No se repite", Recurrence.describe(null))
+        } finally {
+            I18n.set(Lang.EN)
+        }
     }
 }
 
@@ -116,6 +126,34 @@ class FormatsTest {
         assertEquals("1.5", Qty.format(1500))
         assertEquals("2", Qty.format(2000))
         assertNull(Qty.parse("-1"))
+    }
+
+    @Test fun datesFollowTheLanguage() {
+        val d = LocalDate.of(2026, 12, 6)
+        try {
+            I18n.set(Lang.EN)
+            assertEquals("Dec 6, 2026", Dates.show(d))
+            assertEquals("Sun, Dec 6", Dates.showShort(d))
+            assertEquals("December 2026", Dates.showMonth(java.time.YearMonth.of(2026, 12)))
+            assertEquals("pc", Qty.unitLabel(Qty.DEFAULT_UNIT)); assertEquals("un", Qty.unitCode("pc")); assertEquals("paquete", Qty.unitCode("Pack")); assertEquals("taza", Qty.unitCode("taza"))
+            I18n.set(Lang.ES)
+            assertEquals("6 dic 2026", Dates.show(d).replace(".", ""))
+            assertEquals("Dom 6 dic", Dates.showShort(d))
+            assertEquals("Diciembre 2026", Dates.showMonth(java.time.YearMonth.of(2026, 12)))
+            assertEquals("un", Qty.unitLabel("un")); assertEquals("g", Qty.unitLabel("g"))
+        } finally {
+            I18n.set(Lang.EN)
+        }
+    }
+
+    @Test fun translatesInline() {
+        try {
+            I18n.set(Lang.ES); assertEquals("3 tareas", tr("${1 + 2} tareas", "${1 + 2} tasks"))
+            I18n.set(Lang.EN); assertEquals("3 tasks", tr("${1 + 2} tareas", "${1 + 2} tasks"))
+        } finally {
+            I18n.set(Lang.EN)
+        }
+        assertEquals(Lang.EN, Lang.of(null)); assertEquals(Lang.ES, Lang.of("es")); assertEquals(Lang.EN, Lang.of("fr"))
     }
 
     @Test fun parsesUserDates() {

@@ -1,87 +1,87 @@
 # HomeOS
 
-**Tu hogar en una sola app:** finanzas, compras, inventario, comidas, tareas, recordatorios, lavandería, residuos, mantenimiento, documentos y reportes, todo conectado entre sí. Funciona sin internet, está en español y muestra los valores en **pesos colombianos** (`$ 1.000.000`) o **dólares** (`US$ 1,000.00`).
+**Your home in a single app:** finances, shopping, inventory, meals, tasks, reminders, laundry, waste, maintenance, documents and reports, all connected to each other. It works offline, is available in **English and Spanish** (selectable in *Settings → Language*), and shows amounts in **Colombian pesos** (`$ 1.000.000`) or **US dollars** (`US$ 1,000.00`).
 
 <p align="center">
-  <img src="docs/screenshots/inicio.png" width="230" alt="Inicio con balance del mes, acciones rápidas y alertas">
-  <img src="docs/screenshots/finanzas.png" width="230" alt="Movimientos del mes en Finanzas">
-  <img src="docs/screenshots/compras.png" width="230" alt="Lista de compras con precios y aviso de bajo inventario">
+  <img src="docs/screenshots/inicio.png" width="230" alt="Home with the month's balance, quick actions and alerts">
+  <img src="docs/screenshots/finanzas.png" width="230" alt="The month's transactions in Finance">
+  <img src="docs/screenshots/compras.png" width="230" alt="Active shopping list and completed trips">
 </p>
 
-## Descargar e instalar
+## Download and install
 
-1. En tu celular Android (8.0 o más reciente), abre la página de **[Releases](https://github.com/Wls-barr17/HomeOS/releases/latest)** y descarga el archivo `HomeOS-<versión>.apk`.
-2. Ábrelo. Si Android lo pide, permite **instalar apps de origen desconocido** para tu navegador o administrador de archivos.
-3. Abre **HomeOS** y toca **Crear una cuenta nueva**.
+1. On your Android phone (8.0 or newer), open the **[Releases](https://github.com/Wls-barr17/HomeOS/releases/latest)** page and download the `HomeOS-<version>.apk` file.
+2. Open it. If Android asks, allow **installing apps from unknown sources** for your browser or file manager.
+3. Open **HomeOS** and tap **Create a new account**. You can switch between English and Español on the sign-in screen.
 
-> Por ahora los datos se guardan solo en tu celular. Si desinstalas la app, se borran. El respaldo en la nube con Firebase está implementado, pero esta versión todavía no está conectada a un proyecto.
+> For now, data is stored only on your phone. If you uninstall the app, it is deleted. Cloud backup with Firebase is implemented, but this version is not connected to a project yet.
 >
-> En celulares Huawei, Xiaomi u Oppo, permite que la app se ejecute en segundo plano (*Ajustes → Batería → Inicio de aplicaciones*) para que lleguen los recordatorios.
+> On Huawei, Xiaomi or Oppo phones, allow the app to run in the background (*Settings → Battery → App launch*) so reminders arrive.
 
-## Qué puedes hacer
+## What you can do
 
 | | |
 |---|---|
-| 🏠 **Inicio** | Balance del mes, acciones rápidas, alertas, lo de los próximos 7 días, presupuestos y cuentas |
-| 💰 **Finanzas** | Moneda del hogar a elegir: COP o USD. Ingresos, gastos y transferencias; presupuestos por categoría con aviso al 80 % y 100 %; facturas recurrentes; cuentas; metas de ahorro |
-| 🛒 **Compras** | Listas con prioridad y precios. Al cerrar la compra se registra el gasto y lo comprado entra al inventario |
-| 📦 **Inventario** | Existencias por lugar (nevera, despensa…), mínimos y fechas de vencimiento |
-| 🍽️ **Comidas** | Plan semanal y recetas. Lo que falta va a la lista de compras y, al cocinar, se descuenta del inventario |
-| ✅ **Tareas y recordatorios** | Prioridad, fecha, hora y repetición; notificaciones con *Posponer 1 h* o *Hecho* |
-| 📅 **Calendario** | Tareas, facturas, comidas, recolección de basura, mantenimientos y eventos en un solo lugar |
-| 🧺 **Lavandería · Residuos · Mantenimiento** | Lavadas y ciclos, horarios del camión de la basura, reparaciones, mantenimiento preventivo y garantías |
-| 📄 **Documentos** | Facturas, garantías y contratos en PDF o foto, con aviso antes de que venzan |
-| 📊 **Reportes** | Resumen mensual por categoría y presupuesto, para compartir por correo |
+| 🏠 **Home** | The month's balance, quick actions, alerts, what's coming in the next 7 days, budgets and accounts |
+| 💰 **Finances** | Household currency of your choice: COP or USD. Income, expenses and transfers; budgets per category with alerts at 80 % and 100 %; recurring bills; accounts; savings goals |
+| 🛒 **Shopping** | Lists with priority and prices. Closing a trip records the expense and moves what you bought into inventory |
+| 📦 **Inventory** | Stock by location (fridge, pantry…), minimums and expiration dates |
+| 🍽️ **Meals** | Weekly plan and recipes. Missing ingredients go to the shopping list and, when you cook, they are deducted from inventory |
+| ✅ **Tasks and reminders** | Priority, date, time and repetition; notifications with *Snooze 1 h* or *Done* |
+| 📅 **Calendar** | Tasks, bills, meals, garbage collection, maintenance and events in one place |
+| 🧺 **Laundry · Waste · Maintenance** | Loads and cycles, garbage truck schedules, repairs, preventive maintenance and warranties |
+| 📄 **Documents** | Bills, warranties and contracts as PDF or photo, with an alert before they expire |
+| 📊 **Reports** | Monthly summary by category and budget, to share by email |
 
-### Todo se conecta
+### Everything is connected
 
-- Cerrar una **compra** → crea el **gasto** y suma al **inventario**.
-- **Bajo inventario** → se agrega a la **lista de compras**.
-- **Pagar una factura** → crea el gasto y pasa al siguiente vencimiento.
-- **Plan de comidas** → los ingredientes que faltan van a la lista. Al **cocinar**, se descuentan del inventario.
-- **Tarea recurrente** → al completarla se crea la siguiente.
-- **Reparación** resuelta → su costo queda como gasto de mantenimiento.
-- El **día 1 de cada mes** llega el aviso del reporte del mes anterior.
+- Closing a **shopping trip** → creates the **expense** and adds to **inventory**.
+- **Low stock** → gets added to the **shopping list**.
+- **Paying a bill** → creates the expense and moves to the next due date.
+- **Meal plan** → missing ingredients go to the list. When you **cook**, they are deducted from inventory.
+- **Recurring task** → completing it creates the next one.
+- Resolved **repair** → its cost is recorded as a maintenance expense.
+- On the **1st of every month** you get a notice for the previous month's report.
 
-## Capturas
+## Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/presupuestos.png" width="180" alt="Presupuestos por categoría">
-  <img src="docs/screenshots/inventario.png" width="180" alt="Inventario por ubicación con vencimientos">
-  <img src="docs/screenshots/comidas.png" width="180" alt="Plan semanal de comidas">
-  <img src="docs/screenshots/tareas.png" width="180" alt="Tareas agrupadas por fecha">
+  <img src="docs/screenshots/presupuestos.png" width="180" alt="Budgets by category">
+  <img src="docs/screenshots/inventario.png" width="180" alt="Inventory by location with expiration dates">
+  <img src="docs/screenshots/comidas.png" width="180" alt="Weekly meal plan">
+  <img src="docs/screenshots/tareas.png" width="180" alt="Tasks grouped by date">
 </p>
 <p align="center">
-  <img src="docs/screenshots/calendario.png" width="180" alt="Calendario con todo lo programado">
-  <img src="docs/screenshots/mantenimiento.png" width="180" alt="Reparaciones y mantenimiento">
-  <img src="docs/screenshots/reportes.png" width="180" alt="Reporte mensual por categoría">
+  <img src="docs/screenshots/calendario.png" width="180" alt="Calendar with everything scheduled">
+  <img src="docs/screenshots/mantenimiento.png" width="180" alt="Repairs and maintenance">
+  <img src="docs/screenshots/reportes.png" width="180" alt="Monthly report by category">
 </p>
 
-<sub>Las capturas usan datos de ejemplo.</sub>
+<sub>Screenshots use sample data. Switch to Spanish in *Settings → Language*.</sub>
 
-## Para desarrolladores
+## For developers
 
 Kotlin · Jetpack Compose Material 3 · SQLite (`SQLiteOpenHelper`) · Firebase Auth + Cloud Firestore · WorkManager · AlarmManager.
 
 ```powershell
-.\gradlew.bat :app:assembleDebug                                     # APK en app/build/outputs/apk/debug/
-.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest   # pruebas (las segundas con emulador)
-cd firebase-tests; npm install; npm test                              # reglas de Firestore
+.\gradlew.bat :app:assembleDebug                                     # APK in app/build/outputs/apk/debug/
+.\gradlew.bat :app:testDebugUnitTest :app:connectedDebugAndroidTest   # tests (the second set needs an emulator)
+cd firebase-tests; npm install; npm test                              # Firestore rules
 ```
 
-Abre la carpeta raíz en Android Studio y ejecuta `app`. Sin `app/google-services.json` la app trabaja en modo local. Para conectar Firebase, sigue [docs/INTEGRATIONS_SETUP.md](docs/INTEGRATIONS_SETUP.md).
+Open the root folder in Android Studio and run `app`. Without `app/google-services.json` the app runs in local mode. To connect Firebase, follow [docs/INTEGRATIONS_SETUP.md](docs/INTEGRATIONS_SETUP.md).
 
-| Documento | Contenido |
+| Document | Contents |
 |---|---|
-| [REQUIREMENTS](docs/REQUIREMENTS.md) | Requisitos por módulo |
-| [ARCHITECTURE](docs/ARCHITECTURE.md) | Arquitectura, sincronización, automatizaciones, Firebase |
-| [DATABASE](docs/DATABASE.md) | Tablas, migración desde la versión 1 |
-| [ROADMAP](docs/ROADMAP.md) | Estado por fase y lo que falta |
-| [TESTING](docs/TESTING.md) · [SECURITY](docs/SECURITY.md) · [USER_GUIDE](docs/USER_GUIDE.md) | Pruebas, seguridad, guía de uso |
+| [REQUIREMENTS](docs/REQUIREMENTS.md) | Requirements by module |
+| [ARCHITECTURE](docs/ARCHITECTURE.md) | Architecture, sync, automations, Firebase |
+| [DATABASE](docs/DATABASE.md) | Tables, migration from version 1 |
+| [ROADMAP](docs/ROADMAP.md) | Status by phase and what's left |
+| [TESTING](docs/TESTING.md) · [SECURITY](docs/SECURITY.md) · [USER_GUIDE](docs/USER_GUIDE.md) | Testing, security, user guide |
 
-## Límites actuales
+## Current limitations
 
-- Falta conectar y probar la sincronización con un proyecto Firebase real. Las reglas sí están probadas con el emulador.
-- Al conectar Firebase, las cuentas locales existentes no se pasan solas a la nube.
-- Los archivos de documentos se quedan en el celular, y el reporte mensual se comparte a mano.
-- Un solo miembro por hogar. Las invitaciones, los precios de tiendas (D1/Ara), las predicciones y la versión para iOS están planeados.
+- Sync still needs to be connected to and tested against a real Firebase project. The rules are tested with the emulator.
+- When Firebase is connected, existing local accounts are not moved to the cloud automatically.
+- Document files stay on the phone, and the monthly report is shared manually.
+- One member per household. Invitations, store prices (D1/Ara), predictions and an iOS version are planned.

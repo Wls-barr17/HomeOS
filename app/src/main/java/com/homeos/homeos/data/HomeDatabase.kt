@@ -1,5 +1,6 @@
 package com.homeos.homeos.data
 
+import com.homeos.homeos.core.tr
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -64,9 +65,9 @@ class HomeDatabase(
         return try {
             val cleanName = name.trim()
             val cleanEmail = email.trim().lowercase(Locale.ROOT)
-            require(cleanName.length in 2..80) { "Escribe un nombre entre 2 y 80 caracteres." }
-            require(EMAIL_REGEX.matches(cleanEmail)) { "Escribe un correo válido." }
-            require(password.size in 8..128) { "La contraseña debe tener al menos 8 caracteres." }
+            require(cleanName.length in 2..80) { tr("Escribe un nombre entre 2 y 80 caracteres.", "Enter a name between 2 and 80 characters.") }
+            require(EMAIL_REGEX.matches(cleanEmail)) { tr("Escribe un correo válido.", "Enter a valid email.") }
+            require(password.size in 8..128) { tr("La contraseña debe tener al menos 8 caracteres.", "Password must be at least 8 characters.") }
 
             val credentials = PasswordHasher.create(password)
             val values = ContentValues().apply {
@@ -79,7 +80,7 @@ class HomeDatabase(
             val id = writableDatabase.insertOrThrow("users", null, values)
             Result.success(HomeUser(id, cleanName, cleanEmail))
         } catch (_: android.database.sqlite.SQLiteConstraintException) {
-            Result.failure(IllegalArgumentException("Ya existe una cuenta con ese correo en este dispositivo."))
+            Result.failure(IllegalArgumentException(tr("Ya existe una cuenta con ese correo en este dispositivo.", "An account with that email already exists on this device.")))
         } catch (error: Exception) {
             Result.failure(error)
         } finally {
@@ -94,9 +95,9 @@ class HomeDatabase(
                 "users", arrayOf("id", "name", "email", "salt", "password_hash"),
                 "email = ?", arrayOf(cleanEmail), null, null, null, "1",
             ).use { cursor ->
-                if (!cursor.moveToFirst()) return Result.failure(IllegalArgumentException("Correo o contraseña incorrectos."))
+                if (!cursor.moveToFirst()) return Result.failure(IllegalArgumentException(tr("Correo o contraseña incorrectos.", "Incorrect email or password.")))
                 val valid = PasswordHasher.verify(password, cursor.getBlob(3), cursor.getBlob(4))
-                if (!valid) return Result.failure(IllegalArgumentException("Correo o contraseña incorrectos."))
+                if (!valid) return Result.failure(IllegalArgumentException(tr("Correo o contraseña incorrectos.", "Incorrect email or password.")))
                 Result.success(HomeUser(cursor.getLong(0), cursor.getString(1), cursor.getString(2)))
             }
         } catch (error: Exception) {
@@ -118,7 +119,7 @@ class HomeDatabase(
     ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toRecord()) } }
 
     override fun saveRecord(userId: Long, record: HomeRecord) {
-        require(record.title.trim().isNotEmpty()) { "Escribe un título." }
+        require(record.title.trim().isNotEmpty()) { tr("Escribe un título.", "Enter a title.") }
         val now = System.currentTimeMillis()
         val values = ContentValues().apply {
             put("user_id", userId)
@@ -136,7 +137,7 @@ class HomeDatabase(
             writableDatabase.insertOrThrow("records", null, values)
         } else {
             val changed = writableDatabase.update("records", values, "id = ? AND user_id = ?", arrayOf(record.id.toString(), userId.toString()))
-            require(changed == 1) { "No se encontró el registro para actualizar." }
+            require(changed == 1) { tr("No se encontró el registro para actualizar.", "Couldn't find the record to update.") }
         }
     }
 

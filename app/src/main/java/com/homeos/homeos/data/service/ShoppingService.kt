@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import com.homeos.homeos.core.Dates
 import com.homeos.homeos.core.Money
 import com.homeos.homeos.data.db.Store
@@ -38,7 +39,7 @@ class ShoppingService(private val store: Store, private val inventory: Inventory
 
     fun defaultList(): ShoppingList = store.tx {
         store.list(T.list, "status = 'ACTIVE'", order = "created_at").firstOrNull()
-            ?: store.save(T.list, ShoppingList(householdId = store.hid, name = "Mercado"))
+            ?: store.save(T.list, ShoppingList(householdId = store.hid, name = Defaults.GROCERY_LIST.label))
     }
 
     /** Adds an item; linking it to the product catalog lets the purchase feed inventory. */
@@ -63,7 +64,7 @@ class ShoppingService(private val store: Store, private val inventory: Inventory
             status = if (purchased) ItemStatus.PURCHASED else ItemStatus.PENDING,
             purchasedAt = if (purchased) Dates.nowMs() else null,
             actualPriceMinor = if (purchased) actualMinor else null,
-        ), "${if (purchased) "Comprado" else "Pendiente"}: ${item.name}")
+        ), if (purchased) tr("Comprado: ${item.name}", "Bought: ${item.name}") else tr("Pendiente: ${item.name}", "Pending: ${item.name}"))
     }
 
     fun skip(item: ShoppingItem) = store.save(T.item, item.copy(status = ItemStatus.SKIPPED))
@@ -73,17 +74,17 @@ class ShoppingService(private val store: Store, private val inventory: Inventory
      * to estimates) and are added to inventory. Both effects can be turned off.
      */
     fun closeList(listId: String, createExpense: Boolean, accountId: String?, categoryId: String?, addToInventory: Boolean, totalOverrideMinor: Long? = null): CloseResult = store.tx {
-        val list = store.get(T.list, listId) ?: error("La lista no existe.")
+        val list = store.get(T.list, listId) ?: error(tr("La lista no existe.", "This list no longer exists."))
         val purchased = items(listId).filter { it.status == ItemStatus.PURCHASED }
-        require(purchased.isNotEmpty()) { "Marca al menos un producto como comprado." }
+        require(purchased.isNotEmpty()) { tr("Marca al menos un producto como comprado.", "Mark at least one item as bought.") }
         var expense: Txn? = null
         val total = totalOverrideMinor ?: purchased.sumOf { it.actualPriceMinor ?: lineEstimate(it) }
         if (createExpense && total > 0) {
-            requireNotNull(accountId) { "Elige la cuenta con la que pagaste." }
-            val cat = categoryId ?: finance.categories(CategoryKind.EXPENSE).firstOrNull { it.name == "Mercado" }?.id
+            requireNotNull(accountId) { tr("Elige la cuenta con la que pagaste.", "Choose the account you paid with.") }
+            val cat = categoryId ?: Defaults.GROCERIES.firstIn(finance.categories(CategoryKind.EXPENSE)) { it.name }?.id
                 ?: finance.categories(CategoryKind.EXPENSE).first().id
             expense = finance.saveTransaction(Txn(householdId = store.hid, type = TxnType.EXPENSE, amountMinor = total, accountId = accountId,
-                categoryId = cat, occurredOn = Dates.today().toString(), description = "Compra: ${list.name}", merchant = list.storeName, shoppingListId = list.id))
+                categoryId = cat, occurredOn = Dates.today().toString(), description = tr("Compra: ${list.name}", "Shopping: ${list.name}"), merchant = list.storeName, shoppingListId = list.id))
         }
         var stocked = 0
         if (addToInventory) purchased.forEach { item ->
@@ -97,11 +98,11 @@ class ShoppingService(private val store: Store, private val inventory: Inventory
             val next = store.save(T.list, ShoppingList(householdId = store.hid, name = list.name, storeName = list.storeName))
             leftovers.forEach { store.save(T.item, it.copy(listId = next.id)) }
         }
-        store.save(T.list, list.copy(status = ListStatus.COMPLETED, completedAt = Dates.nowMs()), "Compra cerrada: ${list.name}")
+        store.save(T.list, list.copy(status = ListStatus.COMPLETED, completedAt = Dates.nowMs()), tr("Compra cerrada: ${list.name}", "Shopping trip closed: ${list.name}"))
         store.logAutomation("shopping_list", list.id, buildString {
-            append("Compra cerrada")
-            if (expense != null) append(" · gasto ").append(Money.format(expense.amountMinor))
-            if (stocked > 0) append(" · $stocked productos al inventario")
+            append(tr("Compra cerrada", "Shopping trip closed"))
+            if (expense != null) append(tr(" · gasto ", " · expense ")).append(Money.format(expense.amountMinor))
+            if (stocked > 0) append(if (stocked == 1) tr(" · 1 producto al inventario", " · 1 item added to inventory") else tr(" · $stocked productos al inventario", " · $stocked items added to inventory"))
         })
         CloseResult(expense, stocked)
     }
@@ -117,7 +118,7 @@ class ShoppingService(private val store: Store, private val inventory: Inventory
                 added++
             }
         }
-        if (added > 0) store.logAutomation("shopping_list", listId, "$added productos con bajo inventario agregados a la lista")
+        if (added > 0) store.logAutomation("shopping_list", listId, if (added == 1) tr("1 producto con bajo inventario agregado a la lista", "1 low-stock item added to the list") else tr("$added productos con bajo inventario agregados a la lista", "$added low-stock items added to the list"))
         added
     }
 

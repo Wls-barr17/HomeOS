@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.sync
 
+import com.homeos.homeos.core.tr
 import android.content.ContentValues
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FieldValue
@@ -72,10 +73,10 @@ class SyncEngine(private val store: Store, private val households: HouseholdServ
         if (hDoc.exists()) {
             val members = householdDoc().collection("members").get().await().documents
             households.upsertHousehold(
-                Household(store.hid, hDoc.getString("name") ?: "Hogar", hDoc.getString("currency") ?: "COP", hDoc.getString("timezone") ?: "America/Bogota", hDoc.getString("owner_uid")),
+                Household(store.hid, hDoc.getString("name") ?: tr("Hogar", "Home"), hDoc.getString("currency") ?: "COP", hDoc.getString("timezone") ?: "America/Bogota", hDoc.getString("owner_uid")),
                 null,
             )
-            members.forEach { m -> households.upsertHousehold(households.household()!!, Member(store.hid, m.id, m.getString("display_name") ?: "Miembro", m.getString("role") ?: "MEMBER")) }
+            members.forEach { m -> households.upsertHousehold(households.household()!!, Member(store.hid, m.id, m.getString("display_name") ?: tr("Miembro", "Member"), m.getString("role") ?: "MEMBER")) }
             // The cloud copy is now the local one: nothing pending for the household metadata.
             store.db.execSQL("UPDATE household SET server_updated_at = updated_at WHERE id = ?", arrayOf<Any>(store.hid))
             households.applyCurrency()
@@ -175,8 +176,8 @@ class SyncEngine(private val store: Store, private val households: HouseholdServ
         val h = firestore.collection("households").document(hid).get().await()
         if (!h.exists()) return null
         val m = firestore.collection("households").document(hid).collection("members").document(uid).get().await()
-        return Household(hid, h.getString("name") ?: "Hogar", h.getString("currency") ?: "COP", h.getString("timezone") ?: "America/Bogota", h.getString("owner_uid")) to
-            Member(hid, uid, m.getString("display_name") ?: (user.getString("displayName") ?: "Yo"), m.getString("role") ?: "MEMBER")
+        return Household(hid, h.getString("name") ?: tr("Hogar", "Home"), h.getString("currency") ?: "COP", h.getString("timezone") ?: "America/Bogota", h.getString("owner_uid")) to
+            Member(hid, uid, m.getString("display_name") ?: (user.getString("displayName") ?: tr("Yo", "Me")), m.getString("role") ?: "MEMBER")
     }
 
     /**

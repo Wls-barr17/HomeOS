@@ -1,20 +1,24 @@
 # HomeOS Progress
 
-## 2026-12-06 — HomeOS implementado (fases 0–3)
+## 2026-12-06 — Bilingual UI (2.2.0)
 
-Se implementó el producto definido en `docs/REQUIREMENTS.md` sobre SQLite (`SQLiteOpenHelper`) + Firebase:
+The app is now in English by default, with a language selector (English / Español) in Settings and on the sign-in screen. Screens use inline `tr(es, en)`; the seed records described in `Defaults` are matched in either language and renamed when the language changes; dates follow the chosen language. Documentation translated to English.
 
-- **Datos:** esquema SQLite v2 con 29 tablas tipadas por hogar (`data/db/Schema.kt`), `Store` como única vía de escritura (outbox + historial + avisos a la UI), migración de los registros v1 al iniciar sesión.
-- **Sincronización:** `SyncEngine` (push por lotes con sello del servidor, pull incremental, última escritura gana), `SyncWorker` y `DailyWorker`. Nuevas `firestore.rules` por hogar y `firebase.json`.
-- **Módulos:** dashboard, finanzas, compras, inventario, tareas, recordatorios, comidas y recetas, calendario, lavandería, residuos, mantenimiento, documentos, reportes, historial y ajustes. Hábitos, objetivos y gastos evitados siguen con el formulario genérico.
-- **Automatizaciones A1–A9** y recordatorios con AlarmManager (acciones Posponer / Hecho, reprogramación al reiniciar).
-- **Verificado:** `assembleDebug` correcto; 13 pruebas JVM, 9 instrumentadas (emulador API 37) y 25 de reglas de Firestore (emulador) aprobadas; recorrido de todas las pantallas en el emulador sin cierres.
+## 2026-12-06 — HomeOS implemented (phases 0–3)
 
-Pendiente: conectar el proyecto Firebase real, pasar un hogar local a la nube al configurar Firebase, CI, Cloud Storage y envío automático del reporte (requieren Blaze), fase 4. Detalle en `docs/ROADMAP.md`.
+The product defined in `docs/REQUIREMENTS.md` was implemented on SQLite (`SQLiteOpenHelper`) + Firebase:
+
+- **Data:** SQLite schema v2 with 29 typed tables per household (`data/db/Schema.kt`), `Store` as the only write path (outbox + history + UI notifications), migration of v1 records at sign-in.
+- **Sync:** `SyncEngine` (batched push with server timestamp, incremental pull, last write wins), `SyncWorker` and `DailyWorker`. New per-household `firestore.rules` and `firebase.json`.
+- **Modules:** dashboard, finances, shopping, inventory, tasks, reminders, meals and recipes, calendar, laundry, waste, maintenance, documents, reports, history and settings. Habits, goals and avoided expenses still use the generic form.
+- **Automations A1–A9** and reminders with AlarmManager (Snooze / Done actions, rescheduling after reboot).
+- **Verified:** `assembleDebug` succeeds; 13 JVM tests, 9 instrumented tests (emulator API 37) and 25 Firestore rules tests (emulator) pass; walkthrough of every screen on the emulator with no crashes.
+
+Pending: connect the real Firebase project, move a local household to the cloud when Firebase is configured, CI, Cloud Storage and automatic report delivery (require Blaze), phase 4. Details in `docs/ROADMAP.md`.
 
 ---
 
-## Historial anterior (prototipo v1)
+## Earlier history (v1 prototype)
 
 Updated: 2026-11-13
 

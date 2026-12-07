@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.db
 
+import com.homeos.homeos.core.tr
 import android.content.ContentValues
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
@@ -30,7 +31,7 @@ class Store(val database: HomeDatabase, private val scopeProvider: () -> Scope?)
     var onCommitted: ((Set<String>) -> Unit)? = null
 
     val db: SQLiteDatabase get() = database.writableDatabase
-    val scope: Scope get() = scopeProvider() ?: error("No hay una sesión activa.")
+    val scope: Scope get() = scopeProvider() ?: error(tr("No hay una sesión activa.", "No active session."))
     val hid: String get() = scope.householdId
 
     // ───── Transactions ─────
@@ -86,11 +87,11 @@ class Store(val database: HomeDatabase, private val scopeProvider: () -> Scope?)
         val changed = db.update(tableName, v, "id = ? AND household_id = ? AND deleted_at IS NULL", arrayOf(id, hid))
         if (changed > 0) {
             db.execSQL("UPDATE $tableName SET version = version + 1 WHERE id = ?", arrayOf(id))
-            afterWrite(tableName, id, "DELETE", summary ?: "Eliminación · ${T.ENTITY_LABELS[tableName] ?: tableName}")
+            afterWrite(tableName, id, "DELETE", summary ?: tr("Eliminación · ${T.ENTITY_LABELS[tableName] ?: tableName}", "Deleted · ${T.ENTITY_LABELS[tableName] ?: tableName}"))
         }
     }
 
-    /** Free-form activity entry for automations (e.g. "Compra cerrada: gasto + inventario"). */
+    /** Free-form activity entry for automations (e.g. "Purchase closed: expense + inventory"). */
     fun logAutomation(entityType: String, entityId: String, summary: String) = tx { log(entityType, entityId, "AUTOMATION", summary) }
 
     private fun afterWrite(tableName: String, id: String, action: String, summary: String) {
@@ -127,7 +128,7 @@ class Store(val database: HomeDatabase, private val scopeProvider: () -> Scope?)
 
     private fun <T : Any> defaultSummary(table: Table<T>, e: T, created: Boolean): String {
         val label = T.ENTITY_LABELS[table.name] ?: table.name
-        return "${if (created) "Alta" else "Edición"} · $label: ${table.label(e)}"
+        return "${if (created) tr("Alta", "Added") else tr("Edición", "Edited")} · $label: ${table.label(e)}"
     }
 
     // ───── Reads ─────

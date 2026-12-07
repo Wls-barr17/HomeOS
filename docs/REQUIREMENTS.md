@@ -1,176 +1,177 @@
-# HomeOS — Requisitos
+# HomeOS — Requirements
 
-Versión 1.0 · 2026-12-06 · Estado: base de la implementación (ver estado por fase en ROADMAP.md)
+Version 1.0 · 2026-12-06 · Status: basis for the implementation (see status by phase in ROADMAP.md)
 
-Principio: **centralizar, organizar, automatizar y analizar la administración del hogar.**
+Principle: **centralize, organize, automate and analyze home management.**
 
-Documentos relacionados: [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [ROADMAP.md](ROADMAP.md)
+Related documents: [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE.md](DATABASE.md) · [ROADMAP.md](ROADMAP.md)
 
 ---
 
-## 1. Alcance y supuestos
+## 1. Scope and assumptions
 
-- Plataforma inicial: Android nativo (minSdk 26, Kotlin, Jetpack Compose). Stack: SQLite local + Firebase (Auth, Firestore, Storage, Cloud Functions, FCM). iOS en el futuro puede usar el mismo proyecto Firebase.
-- Idioma: español (es-CO). Moneda por defecto: COP. Zona horaria por defecto: `America/Bogota`. Ambas se configuran por hogar.
-- Toda la información pertenece a un **hogar** (`household`). Un usuario puede pertenecer a varios hogares. En el MVP cada usuario tiene un solo hogar y es su único miembro, pero el modelo de datos ya admite varios miembros.
-- La app funciona sin conexión para las operaciones esenciales y sincroniza cuando hay Internet.
-- Los montos se guardan como enteros en unidades menores (`amount_minor`); nunca como `float`/`double`.
+- Initial platform: native Android (minSdk 26, Kotlin, Jetpack Compose). Stack: local SQLite + Firebase (Auth, Firestore, Storage, Cloud Functions, FCM). A future iOS app can use the same Firebase project.
+- Language: English by default, Spanish (es-CO) selectable per device (originally Spanish only; English added in 2.2.0). Default currency: COP. Default time zone: `America/Bogota`. Both are configured per household.
+- All information belongs to a **household** (`household`). A user can belong to several households. In the MVP each user has a single household and is its only member, but the data model already supports multiple members.
+- The app works offline for essential operations and syncs when there is an Internet connection.
+- Amounts are stored as integers in minor units (`amount_minor`); never as `float`/`double`.
 
-## 2. Actores
+## 2. Actors
 
-| Actor | Descripción |
+| Actor | Description |
 |---|---|
-| Propietario | Crea el hogar, administra todo, invita miembros (futuro). |
-| Miembro (futuro) | Ve y edita la información del hogar según su rol. |
-| Sistema | Tareas programadas: recurrencias, recordatorios, reportes mensuales, sincronización. |
+| Owner | Creates the household, manages everything, invites members (future). |
+| Member (future) | Views and edits household information according to their role. |
+| System | Scheduled jobs: recurrences, reminders, monthly reports, sync. |
 
-## 3. Requisitos funcionales por módulo
+## 3. Functional requirements by module
 
-Prioridad: **M** = MVP (fase 1), **2/3/4** = fase posterior (ver [ROADMAP.md](ROADMAP.md)).
+Priority: **M** = MVP (phase 1), **2/3/4** = later phase (see [ROADMAP.md](ROADMAP.md)).
 
-### 3.1 Cuenta y hogar
-| ID | Requisito | Prioridad |
+### 3.1 Account and household
+| ID | Requirement | Priority |
 |---|---|---|
-| AUTH-1 | Registro con correo y contraseña (Firebase Auth), verificación de correo. Sin Firebase configurado, se mantiene la cuenta local actual. | M |
-| AUTH-2 | Inicio de sesión, sesión persistente con renovación automática del token y cierre de sesión. | M |
-| AUTH-3 | Recuperación de contraseña por correo. | M |
-| HH-1 | Al registrarse se crea un hogar con moneda, zona horaria y categorías por defecto. | M |
-| HH-2 | Editar nombre, moneda y zona horaria del hogar. | M |
-| HH-3 | Invitar miembros por correo, roles (propietario/administrador/miembro), asignar tareas a miembros. | 4 |
+| AUTH-1 | Sign-up with email and password (Firebase Auth), email verification. Without Firebase configured, the current local account is kept. | M |
+| AUTH-2 | Sign-in, persistent session with automatic token refresh, and sign-out. | M |
+| AUTH-3 | Password recovery by email. | M |
+| HH-1 | On sign-up, a household is created with currency, time zone and default categories. | M |
+| HH-2 | Edit the household's name, currency and time zone. | M |
+| HH-3 | Invite members by email, roles (owner/admin/member), assign tasks to members. | 4 |
 
 ### 3.2 Dashboard
-| ID | Requisito | Prioridad |
+| ID | Requirement | Priority |
 |---|---|---|
-| DASH-1 | Resumen del mes: ingresos, gastos, balance, % de presupuesto consumido. | M |
-| DASH-2 | Próximos 7 días: facturas por pagar, tareas, recordatorios. | M |
-| DASH-3 | Alertas: productos con bajo inventario, productos por vencer, presupuestos excedidos, facturas vencidas. | M |
-| DASH-4 | Acciones rápidas: registrar gasto, agregar a la lista de compras, nueva tarea. | M |
-| DASH-5 | Dashboard personalizable (mostrar, ocultar y reordenar tarjetas). | 3 |
+| DASH-1 | Month summary: income, expenses, balance, % of budget used. | M |
+| DASH-2 | Next 7 days: bills to pay, tasks, reminders. | M |
+| DASH-3 | Alerts: low-stock products, expiring products, exceeded budgets, overdue bills. | M |
+| DASH-4 | Quick actions: record an expense, add to the shopping list, new task. | M |
+| DASH-5 | Customizable dashboard (show, hide and reorder cards). | 3 |
 
-### 3.3 Finanzas
-| ID | Requisito | Prioridad |
+### 3.3 Finances
+| ID | Requirement | Priority |
 |---|---|---|
-| FIN-1 | Cuentas (efectivo, banco, tarjeta, ahorro) con saldo inicial y saldo calculado. | M |
-| FIN-2 | Movimientos: ingreso, gasto, transferencia; fecha, monto, categoría, cuenta, descripción. | M |
-| FIN-3 | Categorías de ingreso y gasto con color e icono; categorías por defecto editables. | M |
-| FIN-4 | Presupuesto mensual por categoría; consumo y alerta al llegar al 80 % y al 100 %. | M |
-| FIN-5 | Facturas recurrentes (servicios, arriendo, suscripciones): monto estimado, fecha de vencimiento, recurrencia, recordatorio. Al marcar "pagada" se crea el gasto. | M |
-| FIN-6 | Metas de ahorro con objetivo, fecha y avance. | 2 |
-| FIN-7 | Marcar movimientos como deducibles y adjuntar soporte para la declaración de renta. | 3 |
+| FIN-1 | Accounts (cash, bank, card, savings) with opening balance and calculated balance. | M |
+| FIN-2 | Transactions: income, expense, transfer; date, amount, category, account, description. | M |
+| FIN-3 | Income and expense categories with color and icon; editable default categories. | M |
+| FIN-4 | Monthly budget per category; usage and alert at 80 % and 100 %. | M |
+| FIN-5 | Recurring bills (utilities, rent, subscriptions): estimated amount, due date, recurrence, reminder. Marking it "paid" creates the expense. | M |
+| FIN-6 | Savings goals with target, date and progress. | 2 |
+| FIN-7 | Mark transactions as tax-deductible and attach receipts for the income tax return. | 3 |
 
-### 3.4 Compras
-| ID | Requisito | Prioridad |
+### 3.4 Shopping
+| ID | Requirement | Priority |
 |---|---|---|
-| SHOP-1 | Listas de compras (varias activas) con tienda opcional. | M |
-| SHOP-2 | Productos de la lista: nombre o producto del catálogo, cantidad, unidad, prioridad, precio estimado. | M |
-| SHOP-3 | Marcar como comprado con precio real; total estimado frente a total real. | M |
-| SHOP-4 | Al cerrar una compra: (a) registrar un gasto con el total real y (b) sumar las cantidades al inventario. Ambas opciones se pueden desactivar. | M |
-| SHOP-5 | Agregar automáticamente los productos con bajo inventario (con confirmación). | M |
-| SHOP-6 | Agregar los ingredientes faltantes del plan de comidas. | 2 |
-| SHOP-7 | Precios de D1/Ara, comparación entre tiendas e historial de precios. | 4 |
+| SHOP-1 | Shopping lists (several active) with an optional store. | M |
+| SHOP-2 | List items: name or catalog product, quantity, unit, priority, estimated price. | M |
+| SHOP-3 | Mark as purchased with the actual price; estimated total vs. actual total. | M |
+| SHOP-4 | When closing a shopping trip: (a) record an expense with the actual total and (b) add the quantities to inventory. Both options can be turned off. | M |
+| SHOP-5 | Automatically add low-stock products (with confirmation). | M |
+| SHOP-6 | Add the missing ingredients from the meal plan. | 2 |
+| SHOP-7 | D1/Ara prices, comparison between stores and price history. | 4 |
 
-### 3.5 Inventario
-| ID | Requisito | Prioridad |
+### 3.5 Inventory
+| ID | Requirement | Priority |
 |---|---|---|
-| INV-1 | Catálogo de productos del hogar (nombre, unidad por defecto, categoría, código de barras opcional). | M |
-| INV-2 | Existencias por ubicación (nevera, despensa, baño…), cantidad, mínimo deseado, fecha de vencimiento. | M |
-| INV-3 | Ajustes rápidos (+/−, consumir, desechar), cada uno registrado como movimiento de inventario. | M |
-| INV-4 | Alertas de bajo inventario (cantidad ≤ mínimo) y de vencimiento (N días antes, configurable). | M |
-| INV-5 | Predicción de agotamiento según el consumo histórico. | 4 |
+| INV-1 | Household product catalog (name, default unit, category, optional barcode). | M |
+| INV-2 | Stock by location (fridge, pantry, bathroom…), quantity, desired minimum, expiration date. | M |
+| INV-3 | Quick adjustments (+/−, consume, discard), each recorded as an inventory movement. | M |
+| INV-4 | Low-stock alerts (quantity ≤ minimum) and expiration alerts (N days before, configurable). | M |
+| INV-5 | Depletion prediction based on historical consumption. | 4 |
 
-### 3.6 Planificación de comidas
-| ID | Requisito | Prioridad |
+### 3.6 Meal planning
+| ID | Requirement | Priority |
 |---|---|---|
-| MEAL-1 | Recetas con ingredientes (producto, cantidad, unidad), porciones e instrucciones. | 2 |
-| MEAL-2 | Calendario semanal: desayuno, almuerzo, cena y snacks; receta o texto libre. | 2 |
-| MEAL-3 | Calcular los ingredientes de la semana, compararlos con el inventario y generar los faltantes. | 2 |
-| MEAL-4 | Al marcar una comida como preparada, descontar sus ingredientes del inventario. | 2 |
-| MEAL-5 | Sugerir recetas según el inventario disponible. | 4 |
+| MEAL-1 | Recipes with ingredients (product, quantity, unit), servings and instructions. | 2 |
+| MEAL-2 | Weekly calendar: breakfast, lunch, dinner and snacks; recipe or free text. | 2 |
+| MEAL-3 | Calculate the week's ingredients, compare them with inventory and generate the missing ones. | 2 |
+| MEAL-4 | When a meal is marked as cooked, deduct its ingredients from inventory. | 2 |
+| MEAL-5 | Suggest recipes based on available inventory. | 4 |
 
-### 3.7 Tareas
-| ID | Requisito | Prioridad |
+### 3.7 Tasks
+| ID | Requirement | Priority |
 |---|---|---|
-| TASK-1 | Tareas con título, descripción, área/ambiente, prioridad, fecha límite y estado. | M |
-| TASK-2 | Tareas recurrentes: al completarlas se genera la siguiente ocurrencia. | M |
-| TASK-3 | Recordatorio opcional por tarea. | M |
-| TASK-4 | Asignación a miembros. | 4 |
+| TASK-1 | Tasks with title, description, area/room, priority, due date and status. | M |
+| TASK-2 | Recurring tasks: completing one generates the next occurrence. | M |
+| TASK-3 | Optional reminder per task. | M |
+| TASK-4 | Assignment to members. | 4 |
 
-### 3.8 Lavandería
-| ID | Requisito | Prioridad |
+### 3.8 Laundry
+| ID | Requirement | Priority |
 |---|---|---|
-| LAU-1 | Registrar lavadas: fecha, tipo de ropa, ciclo, temperatura, estado (lavando/secando/lista), costo opcional. | 2 |
-| LAU-2 | Recordatorio al terminar el ciclo (temporizador) y rutina de lavado recurrente. | 2 |
+| LAU-1 | Record loads: date, clothing type, cycle, temperature, status (washing/drying/done), optional cost. | 2 |
+| LAU-2 | Reminder when the cycle ends (timer) and recurring laundry routine. | 2 |
 
-### 3.9 Mantenimiento y reparaciones
-| ID | Requisito | Prioridad |
+### 3.9 Maintenance and repairs
+| ID | Requirement | Priority |
 |---|---|---|
-| MNT-1 | Activos del hogar (electrodomésticos, instalaciones) con marca, modelo, fecha de compra y garantía. | 3 |
-| MNT-2 | Reportar daños/reparaciones con estado, proveedor, costo (genera gasto) y fechas. | 3 |
-| MNT-3 | Mantenimiento preventivo recurrente con recordatorio. | 3 |
+| MNT-1 | Household assets (appliances, fixtures) with brand, model, purchase date and warranty. | 3 |
+| MNT-2 | Report damage/repairs with status, provider, cost (creates an expense) and dates. | 3 |
+| MNT-3 | Recurring preventive maintenance with a reminder. | 3 |
 
-### 3.10 Calendario
-| ID | Requisito | Prioridad |
+### 3.10 Calendar
+| ID | Requirement | Priority |
 |---|---|---|
-| CAL-1 | Vista unificada (agenda, semana y mes) de tareas, facturas, comidas, lavandería, recolección de residuos, mantenimiento y eventos manuales. | 2 |
-| CAL-2 | Eventos manuales. | 2 |
+| CAL-1 | Unified view (agenda, week and month) of tasks, bills, meals, laundry, waste collection, maintenance and manual events. | 2 |
+| CAL-2 | Manual events. | 2 |
 
-### 3.11 Recordatorios y rutinas
-| ID | Requisito | Prioridad |
+### 3.11 Reminders and routines
+| ID | Requirement | Priority |
 |---|---|---|
-| REM-1 | Recordatorios independientes o ligados a una entidad (factura, tarea, etc.), con recurrencia. | M |
-| REM-2 | Notificaciones locales que funcionan sin conexión y se reprograman después de reiniciar el teléfono. | M |
-| REM-3 | Acciones desde la notificación: "Hecho" y "Posponer". | 2 |
-| REM-4 | Notificaciones push (FCM) entre miembros. | 4 |
+| REM-1 | Standalone reminders or reminders linked to an entity (bill, task, etc.), with recurrence. | M |
+| REM-2 | Local notifications that work offline and are rescheduled after the phone reboots. | M |
+| REM-3 | Actions from the notification: "Done" and "Snooze". | 2 |
+| REM-4 | Push notifications (FCM) between members. | 4 |
 
-### 3.12 Gestión de residuos
-| ID | Requisito | Prioridad |
+### 3.12 Waste management
+| ID | Requirement | Priority |
 |---|---|---|
-| WST-1 | Horario de recolección por tipo (ordinarios, aprovechables, orgánicos, peligrosos, voluminosos), con recurrencia, hora y recordatorio previo. | 2 |
+| WST-1 | Collection schedule by type (general, recyclable, organic, hazardous, bulky), with recurrence, time and advance reminder. | 2 |
 
-### 3.13 Documentos
-| ID | Requisito | Prioridad |
+### 3.13 Documents
+| ID | Requirement | Priority |
 |---|---|---|
-| DOC-1 | Subir documentos e imágenes (factura, garantía, contrato, recibo) a Cloud Storage for Firebase con tipo, fechas y vencimiento. | 3 |
-| DOC-2 | Adjuntar documentos a movimientos, activos, reparaciones y facturas. | 3 |
-| DOC-3 | Alerta de vencimiento de garantías y contratos. | 3 |
+| DOC-1 | Upload documents and images (bill, warranty, contract, receipt) to Cloud Storage for Firebase with type, dates and expiration. | 3 |
+| DOC-2 | Attach documents to transactions, assets, repairs and bills. | 3 |
+| DOC-3 | Expiration alert for warranties and contracts. | 3 |
 
-### 3.14 Reportes e historial
-| ID | Requisito | Prioridad |
+### 3.14 Reports and history
+| ID | Requirement | Priority |
 |---|---|---|
-| REP-1 | Reporte mensual: gastos por categoría, presupuesto frente a real, compras, tareas completadas y comparación con el mes anterior. | 3 |
-| REP-2 | Reporte generado el día 1 de cada mes y consultable en la app. Envío automático por correo con Cloud Functions (requiere el plan Blaze); sin Blaze, se comparte desde la app. | 3 |
-| ACT-1 | Historial de actividad del hogar (quién hizo qué y cuándo). El MVP lo registra en el servidor; la pantalla llega en la fase 3. | M (registro) / 3 (UI) |
+| REP-1 | Monthly report: expenses by category, budget vs. actual, shopping, completed tasks and comparison with the previous month. | 3 |
+| REP-2 | Report generated on the 1st of each month and viewable in the app. Automatic email delivery with Cloud Functions (requires the Blaze plan); without Blaze, it is shared from the app. | 3 |
+| ACT-1 | Household activity history (who did what and when). The MVP records it on the server; the screen arrives in phase 3. | M (logging) / 3 (UI) |
 
-## 4. Automatizaciones (relaciones entre módulos)
+## 4. Automations (relationships between modules)
 
-| # | Disparador | Efecto | Fase |
+| # | Trigger | Effect | Phase |
 |---|---|---|---|
-| A1 | Compra cerrada | Gasto con el total real + entradas de inventario | M |
-| A2 | Inventario ≤ mínimo | Sugerencia de agregar a la lista de compras | M |
-| A3 | Factura marcada como pagada | Gasto vinculado + siguiente vencimiento | M |
-| A4 | Tarea recurrente completada | Siguiente ocurrencia | M |
-| A5 | Gasto registrado | Recalcular consumo del presupuesto y alertar | M |
-| A6 | Plan semanal de comidas | Ingredientes necesarios − inventario → lista de compras | 2 |
-| A7 | Comida preparada | Descontar ingredientes del inventario | 2 |
-| A8 | Reparación con costo | Gasto vinculado | 3 |
-| A9 | Fin de mes | Reporte generado y enviado por correo | 3 |
+| A1 | Shopping trip closed | Expense with the actual total + inventory entries | M |
+| A2 | Inventory ≤ minimum | Suggestion to add to the shopping list | M |
+| A3 | Bill marked as paid | Linked expense + next due date | M |
+| A4 | Recurring task completed | Next occurrence | M |
+| A5 | Expense recorded | Recalculate budget usage and alert | M |
+| A6 | Weekly meal plan | Required ingredients − inventory → shopping list | 2 |
+| A7 | Meal cooked | Deduct ingredients from inventory | 2 |
+| A8 | Repair with a cost | Linked expense | 3 |
+| A9 | End of month | Report generated and sent by email | 3 |
 
-Las automatizaciones nunca son silenciosas: muestran lo que harán o lo que hicieron y se pueden deshacer o desactivar.
+Automations are never silent: they show what they will do or what they did, and they can be undone or turned off.
 
-## 5. Requisitos no funcionales
+## 5. Non-functional requirements
 
-| Área | Requisito |
+| Area | Requirement |
 |---|---|
-| Offline | Crear, editar y consultar datos de los módulos del MVP sin conexión. Los cambios se sincronizan solos al recuperar la conexión. |
-| Sincronización | Sin pérdida de datos ante cortes de red o cierre de la app; reintentos idempotentes. |
-| Rendimiento | Arranque en frío < 2 s en un equipo de gama media; listas fluidas con más de 1 000 elementos. |
-| UX | Tema oscuro por defecto (negro/blanco/verde), tema claro opcional; formularios rápidos de 3 o menos campos obligatorios; diseños adaptables a teléfono, plegable y tableta. |
-| Accesibilidad | Contraste WCAG AA, objetivos táctiles ≥ 48 dp, etiquetas para TalkBack, soporte de tamaño de fuente del sistema. |
-| Seguridad | Reglas de Firestore y Storage: acceso solo a miembros del hogar, con validación de campos; ninguna clave de cuenta de servicio en la app; contraseñas locales con PBKDF2 (existente). |
-| Privacidad | Cumplimiento de la Ley 1581 de 2012 (habeas data): política de privacidad, exportación y eliminación de la cuenta. |
-| Mantenibilidad | Arquitectura por capas y módulos; pruebas unitarias del dominio, pruebas de migraciones SQLite y DAOs, pruebas de sincronización y de reglas con Firebase Emulator Suite, CI en GitHub Actions. |
-| Observabilidad | Firebase Crashlytics para fallos (fase 2); registro de errores de sincronización en `sync_outbox.last_error`. |
+| Offline | Create, edit and view data in the MVP modules offline. Changes sync automatically when the connection returns. |
+| Sync | No data loss on network drops or app close; idempotent retries. |
+| Performance | Cold start < 2 s on a mid-range device; smooth lists with more than 1,000 items. |
+| UX | Dark theme by default (black/white/green), optional light theme; quick forms with 3 or fewer required fields; adaptive layouts for phone, foldable and tablet. |
+| Localization | English by default and Spanish, selectable in Settings and on the sign-in screen; dates formatted in the chosen language; amounts in the household currency. |
+| Accessibility | WCAG AA contrast, touch targets ≥ 48 dp, TalkBack labels, support for the system font size. |
+| Security | Firestore and Storage rules: access for household members only, with field validation; no service account key in the app; local passwords with PBKDF2 (existing). |
+| Privacy | Compliance with Colombia's Law 1581 of 2012 (habeas data): privacy policy, account export and deletion. |
+| Maintainability | Layered, modular architecture; domain unit tests, SQLite migration and DAO tests, sync and rules tests with Firebase Emulator Suite, CI on GitHub Actions. |
+| Observability | Firebase Crashlytics for crashes (phase 2); sync errors logged in `sync_outbox.last_error`. |
 
-## 6. Fuera de alcance del MVP
+## 6. Out of scope for the MVP
 
-Múltiples miembros, comidas y recetas, lavandería, residuos, calendario unificado, mantenimiento, documentos, reportes por correo, push, integraciones con tiendas, iOS.
+Multiple members, meals and recipes, laundry, waste, unified calendar, maintenance, documents, email reports, push, store integrations, iOS.

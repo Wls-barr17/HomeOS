@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.db
 
+import com.homeos.homeos.core.tr
 import android.content.ContentValues
 import android.database.Cursor
 import com.homeos.homeos.domain.*
@@ -31,7 +32,7 @@ fun ContentValues.put(key: String, value: Any?) {
         is Int -> put(key, value)
         is Boolean -> put(key, if (value) 1 else 0)
         is Enum<*> -> put(key, value.name)
-        else -> error("Tipo no soportado para $key")
+        else -> error("Unsupported type for $key")
     }
 }
 
@@ -66,7 +67,7 @@ object T {
             sn("shopping_list_id"), sn("source_type"), sn("source_id"), b("tax_deductible"))
     }
 
-    val budget = table<Budget>("budget", { it.id }, { "Presupuesto ${it.month}" }, {
+    val budget = table<Budget>("budget", { it.id }, { tr("Presupuesto ${it.month}", "Budget ${it.month}") }, {
         put("id", it.id); put("household_id", it.householdId); put("month", it.month); put("category_id", it.categoryId); put("limit_minor", it.limitMinor)
     }) { Budget(s("id"), s("household_id"), s("month"), s("category_id"), l("limit_minor")) }
 
@@ -94,7 +95,7 @@ object T {
         put("id", it.id); put("household_id", it.householdId); put("name", it.name); put("sort_order", it.sortOrder)
     }) { StorageLocation(s("id"), s("household_id"), s("name"), i("sort_order")) }
 
-    val inventory = table<InventoryItem>("inventory_item", { it.id }, { "Existencia" }, {
+    val inventory = table<InventoryItem>("inventory_item", { it.id }, { tr("Existencia", "Stock item") }, {
         put("id", it.id); put("household_id", it.householdId); put("product_id", it.productId); put("location_id", it.locationId)
         put("quantity_milli", it.quantityMilli); put("unit", it.unit); put("min_quantity_milli", it.minQuantityMilli)
         put("expires_on", it.expiresOn); put("opened_on", it.openedOn)
@@ -151,7 +152,7 @@ object T {
         put("prep_minutes", it.prepMinutes); put("instructions", it.instructions)
     }) { Recipe(s("id"), s("household_id"), s("name"), i("servings"), inn("prep_minutes"), sn("instructions")) }
 
-    val ingredient = table<RecipeIngredient>("recipe_ingredient", { it.id }, { "Ingrediente" }, {
+    val ingredient = table<RecipeIngredient>("recipe_ingredient", { it.id }, { tr("Ingrediente", "Ingredient") }, {
         put("id", it.id); put("household_id", it.householdId); put("recipe_id", it.recipeId); put("product_id", it.productId)
         put("quantity_milli", it.quantityMilli); put("unit", it.unit); put("optional", it.optional)
     }) { RecipeIngredient(s("id"), s("household_id"), s("recipe_id"), s("product_id"), l("quantity_milli"), s("unit"), b("optional")) }
@@ -173,7 +174,7 @@ object T {
             b("all_day"), sn("recurrence_rule"))
     }
 
-    val laundry = table<LaundryLoad>("laundry_load", { it.id }, { "Lavada ${it.clothingType.label}" }, {
+    val laundry = table<LaundryLoad>("laundry_load", { it.id }, { tr("Lavada ${it.clothingType.label}", "${it.clothingType.label} load") }, {
         put("id", it.id); put("household_id", it.householdId); put("started_at", it.startedAt); put("clothing_type", it.clothingType)
         put("cycle", it.cycle); put("temperature_c", it.temperatureC); put("cycle_minutes", it.cycleMinutes); put("status", it.status)
         put("finished_at", it.finishedAt); put("cost_minor", it.costMinor); put("notes", it.notes)
@@ -227,13 +228,17 @@ object T {
             s("local_path"), sn("issued_on"), sn("expires_on"), sn("linked_type"), sn("linked_id"))
     }
 
-    val ENTITY_LABELS = mapOf(
-        "account" to "Cuenta", "category" to "Categoría", "fin_transaction" to "Movimiento", "budget" to "Presupuesto",
-        "bill" to "Factura", "savings_goal" to "Meta de ahorro", "product" to "Producto", "storage_location" to "Ubicación",
-        "inventory_item" to "Inventario", "inventory_movement" to "Movimiento de inventario", "shopping_list" to "Lista de compras",
-        "shopping_item" to "Producto de compra", "task" to "Tarea", "reminder" to "Recordatorio", "recipe" to "Receta",
-        "recipe_ingredient" to "Ingrediente", "meal_plan_entry" to "Comida", "calendar_event" to "Evento",
-        "laundry_load" to "Lavada", "waste_schedule" to "Residuos", "asset" to "Activo", "repair" to "Reparación",
-        "maintenance_plan" to "Mantenimiento", "document" to "Documento",
+    val ENTITY_LABELS: Map<String, String> get() = mapOf(
+        "account" to tr("Cuenta", "Account"), "category" to tr("Categoría", "Category"),
+        "fin_transaction" to tr("Movimiento", "Transaction"), "budget" to tr("Presupuesto", "Budget"),
+        "bill" to tr("Factura", "Bill"), "savings_goal" to tr("Meta de ahorro", "Savings goal"),
+        "product" to tr("Producto", "Product"), "storage_location" to tr("Ubicación", "Location"),
+        "inventory_item" to tr("Inventario", "Inventory"), "inventory_movement" to tr("Movimiento de inventario", "Inventory movement"),
+        "shopping_list" to tr("Lista de compras", "Shopping list"), "shopping_item" to tr("Producto de compra", "Shopping item"),
+        "task" to tr("Tarea", "Task"), "reminder" to tr("Recordatorio", "Reminder"), "recipe" to tr("Receta", "Recipe"),
+        "recipe_ingredient" to tr("Ingrediente", "Ingredient"), "meal_plan_entry" to tr("Comida", "Meal"),
+        "calendar_event" to tr("Evento", "Event"), "laundry_load" to tr("Lavada", "Laundry load"),
+        "waste_schedule" to tr("Residuos", "Waste"), "asset" to tr("Activo", "Asset"), "repair" to tr("Reparación", "Repair"),
+        "maintenance_plan" to tr("Mantenimiento", "Maintenance"), "document" to tr("Documento", "Document"),
     )
 }

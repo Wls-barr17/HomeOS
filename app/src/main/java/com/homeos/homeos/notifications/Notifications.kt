@@ -1,5 +1,6 @@
 package com.homeos.homeos.notifications
 
+import com.homeos.homeos.core.tr
 import android.Manifest
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -23,11 +24,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class Notifier(private val context: Context) {
-    init {
+    init { createChannels() }
+
+    /** Creates the channels, or renames them in the current language (re-creating an existing channel only updates its name). */
+    fun createChannels() {
         if (Build.VERSION.SDK_INT >= 26) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CH_REMINDERS, "Recordatorios", NotificationManager.IMPORTANCE_HIGH))
-            nm.createNotificationChannel(NotificationChannel(CH_ALERTS, "Alertas del hogar", NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(CH_REMINDERS, tr("Recordatorios", "Reminders"), NotificationManager.IMPORTANCE_HIGH))
+            nm.createNotificationChannel(NotificationChannel(CH_ALERTS, tr("Alertas del hogar", "Household alerts"), NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 
@@ -48,8 +52,8 @@ class Notifier(private val context: Context) {
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
             .setContentTitle(title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true).setContentIntent(openApp(target))
-            .addAction(0, "Posponer 1 h", action(ReminderReceiver.ACTION_SNOOZE, id))
-        if (source == SourceType.TASK) b.addAction(0, "Hecho", action(ReminderReceiver.ACTION_DONE, id))
+            .addAction(0, tr("Posponer 1 h", "Snooze 1 h"), action(ReminderReceiver.ACTION_SNOOZE, id))
+        if (source == SourceType.TASK) b.addAction(0, tr("Hecho", "Done"), action(ReminderReceiver.ACTION_DONE, id))
         runCatching { NotificationManagerCompat.from(context).notify(id.hashCode(), b.build()) }
     }
 
