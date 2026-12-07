@@ -76,8 +76,11 @@ public final class HomeContainer {
     public let language: LanguagePrefs
     public let dashboardPrefs: DashboardPrefs
     public weak var notifier: Notifier?
+    /// Firestore sync, when the app provides a remote (Firebase configured). Nil in local mode.
+    public let sync: SyncEngine?
 
-    public init(databasePath: String, defaults: UserDefaults = .standard, filesDirectory: URL, cloud: CloudAuth? = nil, notifier: Notifier? = nil) throws {
+    public init(databasePath: String, defaults: UserDefaults = .standard, filesDirectory: URL, cloud: CloudAuth? = nil, notifier: Notifier? = nil,
+                remote: SyncRemote? = nil) throws {
         let db = try SQLiteDatabase(path: databasePath)
         try Schema.migrate(db)
         let sessions = SessionManager(defaults: defaults, key: "homeos_session_v2")
@@ -115,6 +118,8 @@ public final class HomeContainer {
         self.households = households
         self.records = RecordsService(store: store)
         self.auth = AuthService(db: db, cloud: cloud, sessions: sessions, households: households)
+        self.sync = (remote != nil && cloud?.isConfigured == true) ? SyncEngine(store: store, households: households, remote: remote!) : nil
+        sync?.attach(to: auth)
 
         finance.alerts = { [weak self] title, body in self?.notifier?.alert(title: title, body: body, target: "finance") }
         auth.validate()
