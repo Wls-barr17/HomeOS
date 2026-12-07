@@ -10,21 +10,26 @@ struct MainShell: View {
     @State private var visited: Set<HomeTab> = [.dashboard]
 
     var body: some View {
-        ZStack {
-            ForEach(HomeTab.allCases.filter { visited.contains($0) || app.tab == $0 }) { tab in
-                NavigationStack(path: app.pathBinding(tab)) {
-                    TopDestination(route: tab.route)
-                        .navigationDestination(for: Route.self) { route in
-                            RouteDestination(route: route)
-                                .environment(\.isPushed, true)
-                        }
+        // The bar sits below the stacks (not in a safe-area inset): screens end at its top edge, so their
+        // bottom-anchored FABs are never hidden behind it.
+        VStack(spacing: 0) {
+            ZStack {
+                ForEach(HomeTab.allCases.filter { visited.contains($0) || app.tab == $0 }) { tab in
+                    NavigationStack(path: app.pathBinding(tab)) {
+                        TopDestination(route: tab.route)
+                            .navigationDestination(for: Route.self) { route in
+                                RouteDestination(route: route)
+                                    .environment(\.isPushed, true)
+                            }
+                    }
+                    .opacity(app.tab == tab ? 1 : 0)
+                    .allowsHitTesting(app.tab == tab)
+                    .accessibilityHidden(app.tab != tab)
                 }
-                .opacity(app.tab == tab ? 1 : 0)
-                .allowsHitTesting(app.tab == tab)
-                .accessibilityHidden(app.tab != tab)
             }
+            TabBar()
         }
-        .safeAreaInset(edge: .bottom, spacing: 0) { TabBar() }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .onChange(of: app.tab, initial: true) { _, tab in _ = visited.insert(tab) }
         .background(palette.background.ignoresSafeArea())
     }

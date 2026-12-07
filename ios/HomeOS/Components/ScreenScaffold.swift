@@ -29,8 +29,11 @@ struct ScreenScaffold<Content: View, Actions: View>: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.isPushed) private var isPushed
 
-    init(_ title: String, subtitle: String? = nil, onBack: (() -> Void)? = nil, fab: Fab? = nil,
+    // `actions` comes before `onBack` so that `ScreenScaffold(title) { actions } content: { … }` binds the first
+    // trailing closure to the header actions (Swift's forward scan would otherwise give it to `onBack`).
+    init(_ title: String, subtitle: String? = nil, fab: Fab? = nil,
          @ViewBuilder actions: @escaping () -> Actions = { EmptyView() },
+         onBack: (() -> Void)? = nil,
          @ViewBuilder content: @escaping () -> Content) {
         self.title = title; self.subtitle = subtitle; self.onBack = onBack; self.fab = fab
         self.actions = actions; self.content = content
