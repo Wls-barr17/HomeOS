@@ -30,3 +30,175 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with: { name: kit-test-log, path: ios/kit-test.log }
+
+  app:
+    name: App build + UI tests
+    needs: kit
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Cache Swift packages
+        uses: actions/cache@v4
+        with:
+          path: ios/.spm
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/project.yml', 'ios/HomeOSKit/Package.swift', 'ios/**/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Resolve packages
+        run: xcodebuild -resolvePackageDependencies -project HomeOS.xcodeproj -scheme HomeOS -clonedSourcePackagesDirPath .spm
+      - name: Build and test
+        run: |
+          set -o pipefail
+          rm -rf build/HomeOS.xcresult && mkdir -p build
+          xcodebuild -project HomeOS.xcodeproj -scheme HomeOS \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -clonedSourcePackagesDirPath .spm \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -resultBundlePath build/HomeOS.xcresult \
+            CODE_SIGNING_ALLOWED=NO \
+            build test 2>&1 | tee build/xcodebuild.log | (command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || cat)
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p build/screenshots
+          if [ -d build/HomeOS.xcresult ]; then
+            xcrun xcresulttool export attachments --path build/HomeOS.xcresult --output-path build/screenshots || true
+          fi
+          ls -la build/screenshots || true
+      - name: Upload log and results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-app-results
+          path: |
+            ios/build/xcodebuild.log
+            ios/build/HomeOS.xcresult
+          if-no-files-found: ignore
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: ios/build/screenshots
+          if-no-files-found: ignore
+
+  testflight:
+    name: TestFlight upload
+    needs: app
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Check App Store Connect secrets
+        id: secrets
+        working-directory: .
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$KEY_ID" ] && [ -n "$ISSUER_ID" ] && [ -n "$KEY_P8" ] && [ -n "$TEAM_ID" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=TestFlight skipped::Add APP_STORE_CONNECT_API_KEY_ID, APP_STORE_CONNECT_ISSUER_ID, APP_STORE_CONNECT_API_KEY_P8 and APPLE_TEAM_ID secrets to enable uploads (see ios/README.md)."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.secrets.outputs.enabled == 'true'
+      - name: Select Xcode
+        if: steps.secrets.outputs.enabled == 'true'
+        run: sudo xcode-select -s /Applications/Xcode_16.4.app || sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      - name: Install XcodeGen and generate project
+        if: steps.secrets.outputs.enabled == 'true'
+        run: brew install xcodegen && xcodegen generate
+      - name: Cache Swift packages
+        if: steps.secrets.outputs.enabled == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ios/.spm
+          key: spm-${{ runner.os }}-${{ hashFiles('ios/project.yml', 'ios/HomeOSKit/Package.swift', 'ios/**/Package.resolved') }}
+          restore-keys: spm-${{ runner.os }}-
+      - name: Write API key
+        if: steps.secrets.outputs.enabled == 'true'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          KEY_P8: ${{ secrets.APP_STORE_CONNECT_API_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s' "$KEY_P8" > "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+          chmod 600 "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8"
+      - name: Archive
+        if: steps.secrets.outputs.enabled == 'true'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project HomeOS.xcodeproj -scheme HomeOS -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/HomeOS.xcarchive" \
+            -clonedSourcePackagesDirPath .spm \
+            -skipPackagePluginValidation -skipMacroValidation \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive 2>&1 | tee build/archive.log | (command -v xcbeautify >/dev/null && xcbeautify --renderer github-actions || cat)
+      - name: Upload to TestFlight
+        if: steps.secrets.outputs.enabled == 'true'
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/HomeOS.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KEY_ID.p8" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" 2>&1 | tee build/export.log
+          echo "::notice title=TestFlight::Build ${{ github.run_number }} uploaded. It appears in App Store Connect > TestFlight after processing (usually 5-30 min)."
+      - name: Remove API key
+        if: always() && steps.secrets.outputs.enabled == 'true'
+        run: rm -rf "$RUNNER_TEMP/keys"
+      - name: Upload archive logs
+        if: always() && steps.secrets.outputs.enabled == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: ios/build/*.log
+          if-no-files-found: ignore

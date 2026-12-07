@@ -33,3 +33,5 @@ ios/**/*.xcodeproj/
 ios/**/xcuserdata/
 ios/**/DerivedData/
 ios/HomeOS/Resources/GoogleService-Info.plist
+ios/.spm/
+ios/build/

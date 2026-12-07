@@ -1,0 +1,12 @@
+// PLACEHOLDER: replace this file wholesale with the real screen(s). Keep the type names and init parameters,
+// they are referenced by App/Route.swift.
+import SwiftUI
+import HomeOSKit
+
+struct ReportsScreen: View {
+    @EnvironmentObject var app: AppModel
+
+    var body: some View {
+        PlaceholderScreen(title: TopRoute.reports.title, subtitle: TopRoute.reports.description, icon: TopRoute.reports.icon)
+    }
+}
