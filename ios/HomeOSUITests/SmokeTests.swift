@@ -63,4 +63,47 @@ final class SmokeTests: XCTestCase {
         sleep(1)
         screenshot("05-finance")
     }
+
+    private func register(_ app: XCUIApplication, email: String) {
+        XCTAssertTrue(app.staticTexts["auth.title"].waitForExistence(timeout: 15))
+        app.buttons["auth.toggle"].tap()
+        let name = app.textFields["auth.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5))
+        name.tap(); name.typeText("Laura")
+        let mail = app.textFields["auth.email"]
+        mail.tap(); mail.typeText(email)
+        let password = app.secureTextFields["auth.password"]
+        password.tap(); password.typeText("secret123")
+        let confirm = app.secureTextFields["auth.confirm"]
+        confirm.tap(); confirm.typeText("secret123")
+        app.buttons["auth.submit"].tap()
+        XCTAssertTrue(app.buttons["tab.more"].waitForExistence(timeout: 20), "Main shell did not appear after registering")
+    }
+
+    /// Opens every screen once (tabs, then each module from More) and checks the app keeps running.
+    func testEveryScreenOpens() {
+        let app = launch()
+        register(app, email: "tour@example.com")
+        for tab in ["dashboard", "finance", "shopping", "tasks"] {
+            app.buttons["tab.\(tab)"].tap()
+            sleep(1)
+            XCTAssertEqual(app.state, .runningForeground, "crashed on tab \(tab)")
+            screenshot("tab-\(tab)")
+        }
+        let modules = ["inventory", "meals", "calendar", "reminders", "laundry", "waste", "maintenance", "documents", "reports", "activity", "settings"]
+        for module in modules {
+            app.buttons["tab.more"].tap()
+            let entry = app.buttons["more.\(module)"]
+            var tries = 0
+            while !entry.isHittable && tries < 6 { app.swipeUp(); tries += 1 }
+            XCTAssertTrue(entry.waitForExistence(timeout: 5), "More has no entry for \(module)")
+            entry.tap()
+            sleep(1)
+            XCTAssertEqual(app.state, .runningForeground, "crashed opening \(module)")
+            screenshot("module-\(module)")
+            // Back to the More root for the next module.
+            app.buttons["tab.more"].tap()
+            app.swipeDown()
+        }
+    }
 }
