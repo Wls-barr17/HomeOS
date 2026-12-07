@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import com.homeos.homeos.core.Dates
 import com.homeos.homeos.core.Recurrence
 import com.homeos.homeos.data.db.Store
@@ -82,16 +83,16 @@ class FinanceService(private val store: Store, private val reminders: ReminderSe
         // Categories stay referenced by history: archive instead of deleting when used.
         val used = store.longQuery("SELECT COUNT(*) FROM fin_transaction WHERE category_id = ? AND deleted_at IS NULL", id) > 0
         val c = store.get(T.category, id) ?: return@tx
-        if (used) store.save(T.category, c.copy(archived = true), "Categoría archivada: ${c.name}") else store.softDelete("category", id)
+        if (used) store.save(T.category, c.copy(archived = true), tr("Categoría archivada: ${c.name}", "Category archived: ${c.name}")) else store.softDelete("category", id)
     }
 
-    fun archiveAccount(id: String) = store.tx { store.get(T.account, id)?.let { store.save(T.account, it.copy(archived = true), "Cuenta archivada: ${it.name}") } }
+    fun archiveAccount(id: String) = store.tx { store.get(T.account, id)?.let { store.save(T.account, it.copy(archived = true), tr("Cuenta archivada: ${it.name}", "Account archived: ${it.name}")) } }
 
     /** Saves a movement and checks the category budget (A5). */
     fun saveTransaction(t: Txn): Txn = store.tx {
-        require(t.amountMinor > 0) { "El valor debe ser mayor que cero." }
-        if (t.type == TxnType.TRANSFER) require(t.toAccountId != null && t.toAccountId != t.accountId) { "Elige una cuenta de destino diferente." }
-        else require(t.categoryId != null) { "Elige una categoría." }
+        require(t.amountMinor > 0) { tr("El valor debe ser mayor que cero.", "The amount must be greater than zero.") }
+        if (t.type == TxnType.TRANSFER) require(t.toAccountId != null && t.toAccountId != t.accountId) { tr("Elige una cuenta de destino diferente.", "Choose a different destination account.") }
+        else require(t.categoryId != null) { tr("Elige una categoría.", "Choose a category.") }
         val saved = store.save(T.txn, if (t.type == TxnType.TRANSFER) t.copy(categoryId = null) else t.copy(toAccountId = null))
         if (t.type == TxnType.EXPENSE) checkBudget(t.categoryId!!, t.occurredOn.take(7))
         saved
@@ -101,10 +102,10 @@ class FinanceService(private val store: Store, private val reminders: ReminderSe
 
     private fun checkBudget(categoryId: String, month: String) {
         val usage = budgetUsage(month).firstOrNull { it.budget.categoryId == categoryId } ?: return
-        val name = usage.category?.name ?: "la categoría"
+        val name = usage.category?.name ?: tr("la categoría", "this category")
         when {
-            usage.ratio >= 1f -> alerts("Presupuesto excedido", "Superaste el presupuesto de $name (${(usage.ratio * 100).toInt()} %).")
-            usage.ratio >= 0.8f -> alerts("Presupuesto al ${(usage.ratio * 100).toInt()} %", "Vas en el ${(usage.ratio * 100).toInt()} % del presupuesto de $name.")
+            usage.ratio >= 1f -> alerts(tr("Presupuesto excedido", "Budget exceeded"), tr("Superaste el presupuesto de $name (${(usage.ratio * 100).toInt()} %).", "You went over the $name budget (${(usage.ratio * 100).toInt()}%)."))
+            usage.ratio >= 0.8f -> alerts(tr("Presupuesto al ${(usage.ratio * 100).toInt()} %", "Budget at ${(usage.ratio * 100).toInt()}%"), tr("Vas en el ${(usage.ratio * 100).toInt()} % del presupuesto de $name.", "You've used ${(usage.ratio * 100).toInt()}% of the $name budget."))
         }
     }
 
@@ -140,27 +141,27 @@ class FinanceService(private val store: Store, private val reminders: ReminderSe
         val due = Dates.parseIso(b.nextDueOn) ?: return
         if (!b.active) { reminders.removeFor(SourceType.BILL, b.id); return }
         val at = Dates.toMs(due.minusDays(b.remindDaysBefore.toLong()), LocalTime.of(9, 0))
-        val amount = b.expectedAmountMinor?.let { " por " + com.homeos.homeos.core.Money.format(it) } ?: ""
-        reminders.upsertFor(SourceType.BILL, b.id, "Pagar ${b.name}", "Vence el ${Dates.show(due)}$amount.", at)
+        val amount = b.expectedAmountMinor?.let { tr(" por ", " for ") + com.homeos.homeos.core.Money.format(it) } ?: ""
+        reminders.upsertFor(SourceType.BILL, b.id, tr("Pagar ${b.name}", "Pay ${b.name}"), tr("Vence el ${Dates.show(due)}$amount.", "Due ${Dates.show(due)}$amount."), at)
     }
 
     /** Registers the payment of the current occurrence and advances the bill. */
     fun payBill(billId: String, amountMinor: Long, paidOn: LocalDate, accountId: String): Txn = store.tx {
-        val bill = store.get(T.bill, billId) ?: error("La factura no existe.")
+        val bill = store.get(T.bill, billId) ?: error(tr("La factura no existe.", "This bill no longer exists."))
         val already = store.list(T.txn, "bill_id = ? AND bill_due_on = ?", listOf(bill.id, bill.nextDueOn)).isNotEmpty()
-        require(!already) { "Esta ocurrencia de la factura ya fue pagada." }
-        val categoryId = bill.categoryId ?: categories(CategoryKind.EXPENSE).firstOrNull { it.name == "Servicios públicos" }?.id
+        require(!already) { tr("Esta ocurrencia de la factura ya fue pagada.", "This bill has already been paid for this period.") }
+        val categoryId = bill.categoryId ?: Defaults.UTILITIES.firstIn(categories(CategoryKind.EXPENSE)) { it.name }?.id
             ?: categories(CategoryKind.EXPENSE).first().id
         val txn = saveTransaction(
             Txn(householdId = store.hid, type = TxnType.EXPENSE, amountMinor = amountMinor, accountId = accountId, categoryId = categoryId,
-                occurredOn = paidOn.toString(), description = "Pago ${bill.name}", merchant = bill.payee, billId = bill.id, billDueOn = bill.nextDueOn),
+                occurredOn = paidOn.toString(), description = tr("Pago ${bill.name}", "${bill.name} payment"), merchant = bill.payee, billId = bill.id, billDueOn = bill.nextDueOn),
         )
         val rec = Recurrence.parse(bill.recurrenceRule)
         val due = Dates.parseIso(bill.nextDueOn)!!
         val next = if (rec == null) bill.copy(active = false) else bill.copy(nextDueOn = rec.nextAfter(due, due).toString())
-        store.save(T.bill, next, "Factura pagada: ${bill.name}")
+        store.save(T.bill, next, tr("Factura pagada: ${bill.name}", "Bill paid: ${bill.name}"))
         syncBillReminder(next)
-        store.logAutomation("bill", bill.id, "Pago de ${bill.name} registrado como gasto" + if (rec != null) "; próximo vencimiento ${next.nextDueOn}" else "")
+        store.logAutomation("bill", bill.id, tr("Pago de ${bill.name} registrado como gasto", "${bill.name} payment recorded as an expense") + if (rec != null) tr("; próximo vencimiento ${next.nextDueOn}", "; next due ${next.nextDueOn}") else "")
         txn
     }
 

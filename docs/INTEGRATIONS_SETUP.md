@@ -1,45 +1,45 @@
-# HOMEOS: conexión a Firebase y servicios externos
+# HomeOS: connecting Firebase and external services
 
-## Conectar tu proyecto Firebase a HOMEOS
+## Connect your Firebase project to HomeOS
 
-La app ya incluye Firebase Authentication (correo/contraseña), Cloud Firestore, el plugin Android de Google Services y reglas de acceso por UID. Sigue estos pasos para vincular tu proyecto:
+The app already includes Firebase Authentication (email/password), Cloud Firestore, the Google Services Android plugin and UID-based access rules. Follow these steps to link your project:
 
-1. Abre [Firebase Console](https://console.firebase.google.com/) e inicia sesión con tu cuenta Google. Crea un proyecto o abre el proyecto existente que quieres usar para HOMEOS.
-2. En el resumen del proyecto pulsa **Añadir aplicación** y elige **Android**.
-3. En **Nombre del paquete Android** escribe exactamente `com.homeos.homeos`. Puedes confirmarlo en `app/build.gradle.kts`, en el campo `applicationId`. El apodo es opcional; no necesitas SHA-1 para correo y contraseña.
-4. Registra la app y descarga `google-services.json`.
-5. Copia ese archivo, sin renombrarlo, a esta ruta de tu computadora: `C:\Users\wilso\Downloads\HomeOS\app\google-services.json`. No lo pongas en la carpeta raíz. El archivo está excluido de Git.
-6. En Firebase Console entra a **Authentication → Comenzar → Método de acceso → Correo electrónico/contraseña**, actívalo y guarda.
-7. Entra a **Firestore Database → Crear base de datos**. Elige modo de producción y una ubicación apropiada para tus usuarios. La ubicación del servicio es difícil de cambiar más adelante.
-8. En la pestaña **Reglas** de Firestore, reemplaza las reglas iniciales por el contenido completo del archivo `firestore.rules` de este proyecto y pulsa **Publicar**. Sin esto, las lecturas y escrituras deben quedar bloqueadas.
-9. Vuelve a Android Studio, abre la raíz `HomeOS`, pulsa **Sync Project with Gradle Files** y luego ejecuta `app` con tu teléfono o emulador conectado a internet.
-10. Cuando hayas copiado el archivo y publicado las reglas, dime: **“Firebase listo”**. No es necesario que pegues el contenido del archivo aquí. Yo comprobaré el nombre del proyecto/paquete, compilaré con Google Services activo y ejecutaré el flujo de registro/login y sincronización en el dispositivo.
+1. Open [Firebase Console](https://console.firebase.google.com/) and sign in with your Google account. Create a project or open the existing project you want to use for HomeOS.
+2. In the project overview, click **Add app** and choose **Android**.
+3. In **Android package name**, enter exactly `com.homeos.homeos`. You can confirm it in `app/build.gradle.kts`, in the `applicationId` field. The nickname is optional; you don't need SHA-1 for email and password.
+4. Register the app and download `google-services.json`.
+5. Copy that file, without renaming it, to this path on your computer: `C:\Users\wilso\Downloads\HomeOS\app\google-services.json`. Don't put it in the root folder. The file is excluded from Git.
+6. In Firebase Console go to **Authentication → Get started → Sign-in method → Email/Password**, enable it and save.
+7. Go to **Firestore Database → Create database**. Choose production mode and a location suitable for your users. The service location is hard to change later.
+8. In the Firestore **Rules** tab, replace the initial rules with the full contents of this project's `firestore.rules` file and click **Publish**. Without this, reads and writes should stay blocked.
+9. Go back to Android Studio, open the `HomeOS` root, click **Sync Project with Gradle Files** and then run `app` with your phone or emulator connected to the internet.
+10. Once you have copied the file and published the rules, tell me: **“Firebase ready”**. You don't need to paste the file contents here. I'll check the project/package name, build with Google Services enabled and run the sign-up/sign-in and sync flow on the device.
 
-El archivo JSON contiene identificadores de configuración del cliente Firebase, no una clave de cuenta de servicio. Aun así, mantenlo en el proyecto local: HOMEOS lo ignora en Git. Nunca descargues ni compartas una clave JSON de **cuenta de servicio**; no se debe incluir en una aplicación Android.
+The JSON file contains Firebase client configuration identifiers, not a service account key. Even so, keep it in the local project: HomeOS ignores it in Git. Never download or share a **service account** JSON key; it must not be included in an Android app.
 
-### Qué se probará con el proyecto real
+### What will be tested with the real project
 
-- Registro e inicio de sesión con Firebase Authentication, y restablecimiento de contraseña.
-- Creación del hogar en la nube: `households/{hid}`, `members/{uid}` y `users/{uid}` en un solo lote.
-- Sincronización: un cambio hecho sin conexión sube al volver la red; reinstalar la app (o entrar desde otro teléfono) recupera el hogar completo.
-- Migración única de los registros v1 que estén en `users/{uid}/modules/...`.
-- Reglas: un usuario no puede leer ni escribir un hogar del que no es miembro (ya probado con el emulador en `firebase-tests/`).
+- Sign-up and sign-in with Firebase Authentication, and password reset.
+- Creating the household in the cloud: `households/{hid}`, `members/{uid}` and `users/{uid}` in a single batch.
+- Sync: a change made offline is uploaded when the network returns; reinstalling the app (or signing in from another phone) restores the whole household.
+- One-time migration of the v1 records in `users/{uid}/modules/...`.
+- Rules: a user can't read or write a household they are not a member of (already tested with the emulator in `firebase-tests/`).
 
-Las reglas también se pueden publicar con `firebase deploy --only firestore:rules` desde la raíz del proyecto (usa `firebase.json`).
+The rules can also be published with `firebase deploy --only firestore:rules` from the project root (uses `firebase.json`).
 
-Cuando no existe `google-services.json`, la app usa el modo local. **Importante:** en cuanto se configura Firebase, el acceso pasa a hacerse solo con Firebase y las cuentas locales de ese teléfono ya no pueden iniciar sesión; sus datos siguen en la base del teléfono, pero **todavía no se trasladan solos a la nube** (pendiente, ver ROADMAP). Si ya tienes datos importantes en modo local, avísame antes de copiar `google-services.json`.
+When `google-services.json` doesn't exist, the app uses local mode. **Important:** once Firebase is configured, sign-in happens only through Firebase and the local accounts on that phone can no longer sign in; their data stays in the phone's database, but it **is not yet moved to the cloud automatically** (pending, see ROADMAP). If you already have important data in local mode, let me know before copying `google-services.json`.
 
-## Otros servicios del master prompt
+## Other services from the master prompt
 
-- **Gemini:** no me envíes una API key por el chat. Para producción, la clave debe vivir en backend/Cloud Functions o un proxy autenticado; una clave incrustada en APK se puede extraer. Cuando implementemos el módulo IA, acordaremos el proyecto/proveedor y el método seguro para crear el secreto.
-- **Resend:** necesita un backend seguro, `RESEND_API_KEY` como secreto de servidor y un dominio remitente verificado. No se puede guardar esa clave en el cliente Android.
-- **Open Food Facts:** consulta pública; HOMEOS puede integrarla sin una clave secreta.
-- **Frankfurter:** consulta pública de tipos de cambio; HOMEOS puede integrarla sin una clave secreta.
-- **ML Kit:** escaneo/procesamiento local, sin API key personal.
-- **Notificaciones locales y PDF:** no requieren API keys; se implementan con APIs Android y permisos cuando lleguemos a esos módulos.
+- **Gemini:** don't send me an API key through the chat. For production, the key must live in a backend/Cloud Functions or an authenticated proxy; a key embedded in an APK can be extracted. When we implement the AI module, we'll agree on the project/provider and the secure way to create the secret.
+- **Resend:** needs a secure backend, `RESEND_API_KEY` as a server secret and a verified sender domain. That key can't be stored in the Android client.
+- **Open Food Facts:** public API; HomeOS can integrate it without a secret key.
+- **Frankfurter:** public exchange-rate API; HomeOS can integrate it without a secret key.
+- **ML Kit:** on-device scanning/processing, no personal API key.
+- **Local notifications and PDF:** no API keys required; implemented with Android APIs and permissions when we get to those modules.
 
-No compartas contraseñas de Google, cuentas de servicio, tokens privados ni contraseñas de firma. Si para una integración se requiere un secreto del propietario, te pediré el nombre exacto y dónde guardarlo localmente o en backend en esa fase.
+Don't share Google passwords, service accounts, private tokens or signing passwords. If an integration requires a secret from the owner, I'll ask for its exact name and where to store it locally or in the backend at that phase.
 
-## Preparación para publicar
+## Release preparation
 
-Para producir un AAB firmado, el propietario creará un keystore de distribución. La ruta y contraseñas se guardarán en un archivo local ignorado por Git. No se necesita el keystore para ejecutar una build debug en el móvil.
+To produce a signed AAB, the owner will create a distribution keystore. Its path and passwords will be stored in a local file ignored by Git. The keystore isn't needed to run a debug build on the phone.

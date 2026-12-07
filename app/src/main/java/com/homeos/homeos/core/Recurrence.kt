@@ -73,13 +73,13 @@ data class Recurrence(
 
     fun describe(): String {
         val unit = when (freq) {
-            Freq.DAILY -> if (interval == 1) "Cada día" else "Cada $interval días"
-            Freq.WEEKLY -> if (interval == 1) "Cada semana" else "Cada $interval semanas"
-            Freq.MONTHLY -> if (interval == 1) "Cada mes" else "Cada $interval meses"
-            Freq.YEARLY -> if (interval == 1) "Cada año" else "Cada $interval años"
+            Freq.DAILY -> if (interval == 1) tr("Cada día", "Daily") else tr("Cada $interval días", "Every $interval days")
+            Freq.WEEKLY -> if (interval == 1) tr("Cada semana", "Weekly") else tr("Cada $interval semanas", "Every $interval weeks")
+            Freq.MONTHLY -> if (interval == 1) tr("Cada mes", "Monthly") else tr("Cada $interval meses", "Every $interval months")
+            Freq.YEARLY -> if (interval == 1) tr("Cada año", "Yearly") else tr("Cada $interval años", "Every $interval years")
         }
         val days = if (byDay.isNotEmpty()) " (" + byDay.sorted().joinToString(", ") { SHORT.getValue(it) } + ")" else ""
-        val md = byMonthDay?.let { " (día $it)" } ?: ""
+        val md = byMonthDay?.let { tr(" (día $it)", " (day $it)") } ?: ""
         return unit + days + md
     }
 
@@ -88,9 +88,13 @@ data class Recurrence(
             DayOfWeek.MONDAY to "MO", DayOfWeek.TUESDAY to "TU", DayOfWeek.WEDNESDAY to "WE", DayOfWeek.THURSDAY to "TH",
             DayOfWeek.FRIDAY to "FR", DayOfWeek.SATURDAY to "SA", DayOfWeek.SUNDAY to "SU",
         )
-        val SHORT = mapOf(
+        /** Short weekday names in the active language. */
+        val SHORT: Map<DayOfWeek, String> get() = if (I18n.lang == Lang.ES) mapOf(
             DayOfWeek.MONDAY to "lun", DayOfWeek.TUESDAY to "mar", DayOfWeek.WEDNESDAY to "mié", DayOfWeek.THURSDAY to "jue",
             DayOfWeek.FRIDAY to "vie", DayOfWeek.SATURDAY to "sáb", DayOfWeek.SUNDAY to "dom",
+        ) else mapOf(
+            DayOfWeek.MONDAY to "Mon", DayOfWeek.TUESDAY to "Tue", DayOfWeek.WEDNESDAY to "Wed", DayOfWeek.THURSDAY to "Thu",
+            DayOfWeek.FRIDAY to "Fri", DayOfWeek.SATURDAY to "Sat", DayOfWeek.SUNDAY to "Sun",
         )
 
         fun parse(rule: String?): Recurrence? {
@@ -105,19 +109,19 @@ data class Recurrence(
             return Recurrence(freq, interval, byDay, byMonthDay)
         }
 
-        fun describe(rule: String?): String = parse(rule)?.describe() ?: "No se repite"
+        fun describe(rule: String?): String = parse(rule)?.describe() ?: tr("No se repite", "Does not repeat")
 
         /** Presets offered in forms. */
-        val PRESETS: List<Pair<String?, String>> = listOf(
-            null to "No se repite",
-            "FREQ=DAILY" to "Cada día",
-            "FREQ=WEEKLY" to "Cada semana",
-            "FREQ=WEEKLY;INTERVAL=2" to "Cada 2 semanas",
-            "FREQ=MONTHLY" to "Cada mes",
-            "FREQ=MONTHLY;INTERVAL=2" to "Cada 2 meses",
-            "FREQ=MONTHLY;INTERVAL=3" to "Cada 3 meses",
-            "FREQ=MONTHLY;INTERVAL=6" to "Cada 6 meses",
-            "FREQ=YEARLY" to "Cada año",
+        val PRESETS: List<Pair<String?, String>> get() = listOf(
+            null to tr("No se repite", "Does not repeat"),
+            "FREQ=DAILY" to tr("Cada día", "Daily"),
+            "FREQ=WEEKLY" to tr("Cada semana", "Weekly"),
+            "FREQ=WEEKLY;INTERVAL=2" to tr("Cada 2 semanas", "Every 2 weeks"),
+            "FREQ=MONTHLY" to tr("Cada mes", "Monthly"),
+            "FREQ=MONTHLY;INTERVAL=2" to tr("Cada 2 meses", "Every 2 months"),
+            "FREQ=MONTHLY;INTERVAL=3" to tr("Cada 3 meses", "Every 3 months"),
+            "FREQ=MONTHLY;INTERVAL=6" to tr("Cada 6 meses", "Every 6 months"),
+            "FREQ=YEARLY" to tr("Cada año", "Yearly"),
         )
     }
 }

@@ -58,9 +58,19 @@ class RecurrenceTest {
         assertEquals(d("2025-02-28"), y.nextAfter(d("2024-02-29"), d("2024-02-29")))
     }
 
-    @Test fun describesInSpanish() {
-        assertEquals("Cada mes (día 5)", Recurrence.describe("FREQ=MONTHLY;BYMONTHDAY=5"))
-        assertEquals("No se repite", Recurrence.describe(null))
+    @Test fun describesInEachLanguage() {
+        try {
+            I18n.set(Lang.EN)
+            assertEquals("Monthly (day 5)", Recurrence.describe("FREQ=MONTHLY;BYMONTHDAY=5"))
+            assertEquals("Every 2 weeks (Mon, Thu)", Recurrence.describe("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH"))
+            assertEquals("Does not repeat", Recurrence.describe(null))
+            I18n.set(Lang.ES)
+            assertEquals("Cada mes (día 5)", Recurrence.describe("FREQ=MONTHLY;BYMONTHDAY=5"))
+            assertEquals("Cada 2 semanas (lun, jue)", Recurrence.describe("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,TH"))
+            assertEquals("No se repite", Recurrence.describe(null))
+        } finally {
+            I18n.set(Lang.EN)
+        }
     }
 }
 
@@ -82,12 +92,68 @@ class FormatsTest {
         assertEquals("12500.5", Money.editable(1_250_050).trimEnd('0'))
     }
 
+    @Test fun formatsEachCurrencyWithItsOwnSeparators() {
+        assertEquals("$ 1.000.000", Money.format(100_000_000, "COP"))
+        assertEquals("$ 1.250,50", Money.format(125_050, "COP"))
+        assertEquals("$ 0", Money.format(0, "COP"))
+        assertEquals("-$ 85.000", Money.format(-8_500_000, "COP"))
+        assertEquals("US$ 1,000.00", Money.format(100_000, "USD"))
+        assertEquals("US$ 1,234,567.89", Money.format(123_456_789, "USD"))
+        assertEquals("US$ 0.05", Money.format(5, "USD"))
+        assertEquals("-US$ 12.30", Money.format(-1_230, "USD"))
+    }
+
+    @Test fun householdCurrencyDrivesDefaultFormat() {
+        try {
+            Money.setCurrency("USD")
+            assertEquals("US$ 1,000.00", Money.format(100_000))
+            Money.setCurrency("EUR") // unsupported → back to COP
+            assertEquals("COP", Money.currency)
+            assertEquals("$ 1.000", Money.format(100_000))
+        } finally {
+            Money.setCurrency(null)
+        }
+        // Inputs typed in either style parse to the same minor units.
+        assertEquals(100_000_000L, Money.parse("1.000.000"))
+        assertEquals(100_000_000L, Money.parse("1,000,000"))
+        assertEquals(100_000L, Money.parse("1,000.00"))
+        assertEquals(100_050L, Money.parse("1.000,50"))
+    }
+
     @Test fun quantitiesInThousandths() {
         assertEquals(1500L, Qty.parse("1,5"))
         assertEquals(250L, Qty.parse("0.25"))
         assertEquals("1.5", Qty.format(1500))
         assertEquals("2", Qty.format(2000))
         assertNull(Qty.parse("-1"))
+    }
+
+    @Test fun datesFollowTheLanguage() {
+        val d = LocalDate.of(2026, 12, 6)
+        try {
+            I18n.set(Lang.EN)
+            assertEquals("Dec 6, 2026", Dates.show(d))
+            assertEquals("Sun, Dec 6", Dates.showShort(d))
+            assertEquals("December 2026", Dates.showMonth(java.time.YearMonth.of(2026, 12)))
+            assertEquals("pc", Qty.unitLabel(Qty.DEFAULT_UNIT)); assertEquals("un", Qty.unitCode("pc")); assertEquals("paquete", Qty.unitCode("Pack")); assertEquals("taza", Qty.unitCode("taza"))
+            I18n.set(Lang.ES)
+            assertEquals("6 dic 2026", Dates.show(d).replace(".", ""))
+            assertEquals("Dom 6 dic", Dates.showShort(d))
+            assertEquals("Diciembre 2026", Dates.showMonth(java.time.YearMonth.of(2026, 12)))
+            assertEquals("un", Qty.unitLabel("un")); assertEquals("g", Qty.unitLabel("g"))
+        } finally {
+            I18n.set(Lang.EN)
+        }
+    }
+
+    @Test fun translatesInline() {
+        try {
+            I18n.set(Lang.ES); assertEquals("3 tareas", tr("${1 + 2} tareas", "${1 + 2} tasks"))
+            I18n.set(Lang.EN); assertEquals("3 tasks", tr("${1 + 2} tareas", "${1 + 2} tasks"))
+        } finally {
+            I18n.set(Lang.EN)
+        }
+        assertEquals(Lang.EN, Lang.of(null)); assertEquals(Lang.ES, Lang.of("es")); assertEquals(Lang.EN, Lang.of("fr"))
     }
 
     @Test fun parsesUserDates() {

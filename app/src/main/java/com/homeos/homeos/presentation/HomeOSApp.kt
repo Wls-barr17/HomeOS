@@ -1,5 +1,6 @@
 package com.homeos.homeos.presentation
 
+import com.homeos.homeos.core.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -35,8 +36,11 @@ fun HomeOSRoot(vm: HomeViewModel) {
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+        // Changing the household currency or the language re-renders every text on screen.
+        val currency by com.homeos.homeos.core.Money.currencyFlow.collectAsStateWithLifecycle()
+        val lang by com.homeos.homeos.core.I18n.langFlow.collectAsStateWithLifecycle()
         Box(Modifier.fillMaxSize()) {
-            if (session == null) AuthScreen(vm) else MainShell(vm)
+            key(currency, lang) { if (session == null) AuthScreen(vm) else MainShell(vm) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
         }
     }
@@ -105,10 +109,10 @@ private fun Destination(vm: HomeViewModel) {
 @Composable
 private fun MoreScreen(vm: HomeViewModel) {
     val groups = listOf(
-        "Hogar" to listOf(Route.Top.INVENTORY, Route.Top.MEALS, Route.Top.LAUNDRY, Route.Top.WASTE, Route.Top.MAINTENANCE),
-        "Organización" to listOf(Route.Top.CALENDAR, Route.Top.REMINDERS, Route.Top.DOCUMENTS),
-        "Análisis" to listOf(Route.Top.REPORTS, Route.Top.ACTIVITY),
-        "Cuenta" to listOf(Route.Top.SETTINGS),
+        tr("Hogar", "Home") to listOf(Route.Top.INVENTORY, Route.Top.MEALS, Route.Top.LAUNDRY, Route.Top.WASTE, Route.Top.MAINTENANCE),
+        tr("Organización", "Organization") to listOf(Route.Top.CALENDAR, Route.Top.REMINDERS, Route.Top.DOCUMENTS),
+        tr("Análisis", "Insights") to listOf(Route.Top.REPORTS, Route.Top.ACTIVITY),
+        tr("Cuenta", "Account") to listOf(Route.Top.SETTINGS),
     )
     // v1 modules without a typed table stay visible while they still hold records, so no data is hidden.
     var legacy by remember { mutableStateOf(LEGACY_MODULES) }
@@ -124,7 +128,7 @@ private fun MoreScreen(vm: HomeViewModel) {
             }
         }) { legacy = it }
     }
-    ScreenScaffold("Módulos", onBack = vm.backAction) { padding ->
+    ScreenScaffold(tr("Módulos", "Modules"), onBack = vm.backAction) { padding ->
         LazyVerticalGrid(
             columns = GridCells.Adaptive(160.dp),
             contentPadding = PaddingValues(16.dp),
@@ -143,7 +147,7 @@ private fun MoreScreen(vm: HomeViewModel) {
                     }
                 }
             }
-            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle("Otros registros") }
+            item(span = { GridItemSpan(maxLineSpan) }) { SectionTitle(tr("Otros registros", "Other records")) }
             items(legacy) { m ->
                 HomeCard(onClick = { vm.go(Route.Legacy(m)) }) {
                     Text(m.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
@@ -179,39 +183,57 @@ private fun AuthScreen(vm: HomeViewModel) {
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(22.dp), modifier = Modifier.size(64.dp)) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Home, null, tint = MaterialTheme.colorScheme.primary) }
             }
-            Text("Home Management", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            Text(if (registering) "Crea tu cuenta" else "Centraliza, organiza y automatiza tu hogar.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (registering) OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(email, { email = it }, label = { Text("Correo electrónico") }, singleLine = true,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("HomeOS", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                LanguagePicker(vm)
+            }
+            Text(if (registering) tr("Crea tu cuenta", "Create your account") else tr("Centraliza, organiza y automatiza tu hogar.", "Organize, track and automate your home in one place."), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (registering) OutlinedTextField(name, { name = it }, label = { Text(tr("Nombre", "Name")) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(email, { email = it }, label = { Text(tr("Correo electrónico", "Email")) }, singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(password, { password = it }, label = { Text("Contraseña") }, singleLine = true,
+            OutlinedTextField(password, { password = it }, label = { Text(tr("Contraseña", "Password")) }, singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) "Ocultar" else "Ver") } },
+                trailingIcon = { TextButton(onClick = { showPassword = !showPassword }) { Text(if (showPassword) tr("Ocultar", "Hide") else tr("Ver", "Show")) } },
                 modifier = Modifier.fillMaxWidth())
-            if (registering) OutlinedTextField(confirmation, { confirmation = it }, label = { Text("Confirmar contraseña") }, singleLine = true,
+            if (registering) OutlinedTextField(confirmation, { confirmation = it }, label = { Text(tr("Confirmar contraseña", "Confirm password")) }, singleLine = true,
                 visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
             (localError ?: vm.authError)?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             Button(
                 onClick = {
                     localError = null
                     when {
-                        registering && password != confirmation -> localError = "Las contraseñas no coinciden."
+                        registering && password != confirmation -> localError = tr("Las contraseñas no coinciden.", "Passwords don't match.")
                         registering -> { vm.register(name, email, password); password = ""; confirmation = "" }
                         else -> { vm.signIn(email, password); password = "" }
                     }
                 },
                 enabled = !vm.working, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp),
             ) {
-                if (vm.working) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(if (registering) "Crear cuenta" else "Iniciar sesión")
+                if (vm.working) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) else Text(if (registering) tr("Crear cuenta", "Create account") else tr("Iniciar sesión", "Sign in"))
             }
             TextButton(onClick = { registering = !registering; localError = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(if (registering) "Ya tengo una cuenta · Iniciar sesión" else "Crear una cuenta nueva")
+                Text(if (registering) tr("Ya tengo una cuenta · Iniciar sesión", "Already have an account? Sign in") else tr("Crear una cuenta nueva", "Create a new account"))
             }
-            if (cloud && !registering) TextButton(onClick = { vm.resetPassword(email) }, enabled = !vm.working, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text("Olvidé mi contraseña") }
+            if (cloud && !registering) TextButton(onClick = { vm.resetPassword(email) }, enabled = !vm.working, modifier = Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Olvidé mi contraseña", "Forgot password?")) }
             Text(
-                if (cloud) "Tu cuenta usa Firebase. Los datos se guardan en el teléfono y se sincronizan con tu hogar en la nube."
-                else "Modo local: tu cuenta y tus datos se guardan solo en este dispositivo.",
+                if (cloud) tr("Tu cuenta usa Firebase. Los datos se guardan en el teléfono y se sincronizan con tu hogar en la nube.", "Your account uses Firebase. Data is saved on your phone and synced with your household in the cloud.")
+                else tr("Modo local: tu cuenta y tus datos se guardan solo en este dispositivo.", "Local mode: your account and data are stored only on this device."),
                 color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+/** English / Español chips; available before signing in and in Settings. */
+@Composable
+fun LanguagePicker(vm: HomeViewModel) {
+    val current by com.homeos.homeos.core.I18n.langFlow.collectAsStateWithLifecycle()
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        com.homeos.homeos.core.Lang.entries.forEach { l ->
+            FilterChip(
+                selected = current == l,
+                onClick = { if (current != l) vm.run(if (l == com.homeos.homeos.core.Lang.ES) "Idioma: Español." else "Language: English.") { vm.c.setLanguage(l) } },
+                label = { Text(l.title) },
             )
         }
     }

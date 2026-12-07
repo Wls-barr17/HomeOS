@@ -1,5 +1,6 @@
 package com.homeos.homeos.data
 
+import com.homeos.homeos.core.tr
 import android.content.Context
 import com.google.android.gms.tasks.Tasks
 import com.google.firebase.FirebaseApp
@@ -36,10 +37,10 @@ class FirebaseHomeRepository(context: Context) {
     }
 
     fun signIn(email: String, password: CharArray): Result<HomeUser> = try {
-        require(EMAIL_REGEX.matches(email.trim())) { "Escribe un correo válido." }
-        require(password.size >= MIN_PASSWORD_LENGTH) { "La contraseña debe tener al menos 8 caracteres." }
+        require(EMAIL_REGEX.matches(email.trim())) { tr("Escribe un correo válido.", "Enter a valid email.") }
+        require(password.size >= MIN_PASSWORD_LENGTH) { tr("La contraseña debe tener al menos 8 caracteres.", "Password must be at least 8 characters.") }
         val user = Tasks.await(auth.signInWithEmailAndPassword(email.trim(), String(password))).user
-            ?: error("No se pudo confirmar la sesión.")
+            ?: error(tr("No se pudo confirmar la sesión.", "Couldn't confirm the session."))
         Result.success(user.toHomeUser())
     } catch (error: Exception) {
         Result.failure(userMessage(error))
@@ -50,12 +51,12 @@ class FirebaseHomeRepository(context: Context) {
     fun register(name: String, email: String, password: CharArray): Result<HomeUser> = try {
         val cleanName = name.trim()
         val cleanEmail = email.trim().lowercase(Locale.ROOT)
-        require(cleanName.length in 2..80) { "Escribe un nombre entre 2 y 80 caracteres." }
-        require(EMAIL_REGEX.matches(cleanEmail)) { "Escribe un correo válido." }
-        require(password.size in MIN_PASSWORD_LENGTH..128) { "La contraseña debe tener entre 8 y 128 caracteres." }
+        require(cleanName.length in 2..80) { tr("Escribe un nombre entre 2 y 80 caracteres.", "Enter a name between 2 and 80 characters.") }
+        require(EMAIL_REGEX.matches(cleanEmail)) { tr("Escribe un correo válido.", "Enter a valid email.") }
+        require(password.size in MIN_PASSWORD_LENGTH..128) { tr("La contraseña debe tener entre 8 y 128 caracteres.", "Password must be between 8 and 128 characters.") }
 
         val user = Tasks.await(auth.createUserWithEmailAndPassword(cleanEmail, String(password))).user
-            ?: error("No se pudo crear la cuenta.")
+            ?: error(tr("No se pudo crear la cuenta.", "Couldn't create the account."))
         try {
             val profile = UserProfileChangeRequest.Builder().setDisplayName(cleanName).build()
             Tasks.await(user.updateProfile(profile))
@@ -80,7 +81,7 @@ class FirebaseHomeRepository(context: Context) {
 
     fun sendPasswordReset(email: String): Result<Unit> = try {
         val cleanEmail = email.trim()
-        require(EMAIL_REGEX.matches(cleanEmail)) { "Escribe primero el correo de tu cuenta." }
+        require(EMAIL_REGEX.matches(cleanEmail)) { tr("Escribe primero el correo de tu cuenta.", "Enter your account email first.") }
         Tasks.await(auth.sendPasswordResetEmail(cleanEmail))
         Result.success(Unit)
     } catch (error: Exception) {
@@ -109,7 +110,7 @@ class FirebaseHomeRepository(context: Context) {
 
     fun saveRecord(user: HomeUser, record: HomeRecord) {
         val uid = requireNotNull(user.firebaseUid)
-        require(record.title.isNotBlank()) { "Escribe un título." }
+        require(record.title.isNotBlank()) { tr("Escribe un título.", "Enter a title.") }
         val data = mapOf(
             "module" to record.module.key,
             "title" to record.title.trim(),
@@ -163,11 +164,11 @@ class FirebaseHomeRepository(context: Context) {
     private fun userMessage(error: Exception): IllegalStateException {
         val cause = (error as? ExecutionException)?.cause ?: error.cause ?: error
         val message = when (cause) {
-            is FirebaseAuthUserCollisionException -> "Ya existe una cuenta con ese correo."
-            is FirebaseAuthWeakPasswordException -> "La contraseña debe tener al menos 8 caracteres."
-            is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException -> "Correo o contraseña incorrectos."
-            is FirebaseNetworkException -> "No hay conexión. Comprueba tu internet e inténtalo de nuevo."
-            else -> "No se pudo completar la operación. Comprueba la conexión y la configuración de HOMEOS."
+            is FirebaseAuthUserCollisionException -> tr("Ya existe una cuenta con ese correo.", "An account with that email already exists.")
+            is FirebaseAuthWeakPasswordException -> tr("La contraseña debe tener al menos 8 caracteres.", "Password must be at least 8 characters.")
+            is FirebaseAuthInvalidCredentialsException, is FirebaseAuthInvalidUserException -> tr("Correo o contraseña incorrectos.", "Incorrect email or password.")
+            is FirebaseNetworkException -> tr("No hay conexión. Comprueba tu internet e inténtalo de nuevo.", "You're offline. Check your connection and try again.")
+            else -> tr("No se pudo completar la operación. Comprueba la conexión y la configuración de HOMEOS.", "Couldn't complete the operation. Check your connection and HomeOS setup.")
         }
         return IllegalStateException(message, cause)
     }

@@ -1,8 +1,8 @@
-# Seguridad y privacidad
+# Security and privacy
 
-- **Cuentas locales:** PBKDF2-HMAC-SHA256 con sal aleatoria (120.000 iteraciones); comparación en tiempo constante.
-- **Cuentas en la nube:** Firebase Authentication administra las credenciales; la app no guarda contraseñas.
-- **Aislamiento:** todos los datos pertenecen a un hogar (`household_id`) y cada consulta local filtra por él. En Firestore, `firestore.rules` solo deja leer y escribir a los miembros del hogar, exige el sello de tiempo del servidor y prohíbe el borrado físico. Las reglas se prueban con `firebase-tests/`.
-- **Sin secretos en el APK:** `google-services.json` solo contiene identificadores del cliente y está excluido de Git. No se usa ninguna cuenta de servicio ni clave de API privada.
-- **Documentos:** los archivos se copian al almacenamiento privado de la app (`files/documents/`) y se abren con un `FileProvider` con permiso temporal de lectura. No se suben a la nube.
-- **Límites:** la base SQLite no está cifrada aparte del cifrado del propio Android; alguien con acceso root podría leerla. En modo local no hay recuperación de contraseña. La copia de seguridad de Android está desactivada (`allowBackup=false`), así que desinstalar la app borra los datos locales que no se hayan sincronizado.
+- **Local accounts:** PBKDF2-HMAC-SHA256 with a random salt (120,000 iterations); constant-time comparison.
+- **Cloud accounts:** Firebase Authentication manages credentials; the app does not store passwords.
+- **Isolation:** all data belongs to a household (`household_id`) and every local query filters by it. In Firestore, `firestore.rules` only lets household members read and write, requires the server timestamp and forbids hard deletes. The rules are tested with `firebase-tests/`.
+- **No secrets in the APK:** `google-services.json` only contains client identifiers and is excluded from Git. No service account or private API key is used.
+- **Documents:** files are copied to the app's private storage (`files/documents/`) and opened through a `FileProvider` with a temporary read grant. They are not uploaded to the cloud.
+- **Limitations:** the SQLite database is not encrypted beyond Android's own encryption; someone with root access could read it. Local mode has no password recovery. Android backup is disabled (`allowBackup=false`), so uninstalling the app deletes any local data that hasn't been synced.

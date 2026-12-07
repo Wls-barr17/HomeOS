@@ -1,6 +1,6 @@
 rules_version = '2';
 
-// Home Management · Firestore security rules (schema v2).
+// HomeOS · Firestore security rules (schema v2).
 //
 // Layout
 //   users/{uid}                                   profile + pointer to the default household
@@ -64,12 +64,14 @@ service cloud.firestore {
         && incoming().owner_uid == request.auth.uid
         && incoming().id == hid
         && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 80
+        && incoming().currency in ['COP', 'USD']
         && existsAfter(/databases/$(database)/documents/households/$(hid)/members/$(request.auth.uid));
-      // Any member may rename; ownership and identity are immutable.
+      // Any member may rename or change the currency; ownership and identity are immutable.
       allow update: if isMember(hid)
         && incoming().owner_uid == resource.data.owner_uid
         && incoming().id == resource.data.id
-        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 80;
+        && incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 80
+        && incoming().currency in ['COP', 'USD'];
       allow delete: if false;
 
       match /members/{uid} {

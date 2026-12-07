@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import com.homeos.homeos.core.Dates
 import com.homeos.homeos.core.Recurrence
 import com.homeos.homeos.data.db.Store
@@ -43,12 +44,12 @@ class ReminderService(private val store: Store) {
             while (Dates.toMs(next, Dates.timeOf(r.remindAt)) <= Dates.nowMs()) next = rec.nextAfter(anchorDate, next)
             r.copy(remindAt = Dates.toMs(next, Dates.timeOf(r.remindAt)))
         }
-        store.save(T.reminder, updated, "Recordatorio enviado: ${r.title}")
+        store.save(T.reminder, updated, tr("Recordatorio enviado: ${r.title}", "Reminder sent: ${r.title}"))
         r
     }
 
     fun snooze(id: String, minutes: Int) = store.tx {
-        store.get(T.reminder, id)?.let { store.save(T.reminder, it.copy(remindAt = Dates.nowMs() + minutes * 60_000L, active = true), "Recordatorio pospuesto: ${it.title}") }
+        store.get(T.reminder, id)?.let { store.save(T.reminder, it.copy(remindAt = Dates.nowMs() + minutes * 60_000L, active = true), tr("Recordatorio pospuesto: ${it.title}", "Reminder snoozed: ${it.title}")) }
     }
 
     /** Active reminders due within the next [days] days (used by the alarm scheduler). */

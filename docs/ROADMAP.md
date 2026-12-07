@@ -1,35 +1,36 @@
-# Home Management — Hoja de ruta
+# HomeOS — Roadmap
 
-Versión 1.0 · 2026-12-06
+Version 1.0 · 2026-12-06
 
-## Estado (2026-12-06)
+## Status (2026-12-06)
 
-| Fase | Estado |
+| Phase | Status |
 |---|---|
-| 0 — Fundaciones | ✅ Hecha. Falta conectar el proyecto Firebase real y la CI en GitHub Actions. |
-| 1 — MVP | ✅ Hecha: acceso y hogar, sincronización, finanzas (cuentas, categorías, movimientos, presupuestos, facturas, metas), inventario, compras, tareas, recordatorios, dashboard. Automatizaciones A1–A5 con pruebas. |
-| 2 — Vida diaria | ✅ Hecha: comidas y recetas (A6, A7), calendario unificado, lavandería, residuos, metas de ahorro, acciones en la notificación. |
-| 3 — Hogar y análisis | ✅ Hecha en el teléfono: mantenimiento y reparaciones (A8), documentos (archivo local), reportes mensuales (A9, se comparten por correo), historial, dashboard personalizable. **Sin** Cloud Storage ni envío automático por correo (necesitan Blaze). |
-| 4 — Expansión | ⏳ Pendiente. |
+| 0 — Foundations | ✅ Done. The real Firebase project and CI on GitHub Actions still need to be connected. |
+| 1 — MVP | ✅ Done: sign-in and household, sync, finances (accounts, categories, transactions, budgets, bills, goals), inventory, shopping, tasks, reminders, dashboard. Automations A1–A5 with tests. |
+| 2 — Daily life | ✅ Done: meals and recipes (A6, A7), unified calendar, laundry, waste, savings goals, notification actions. |
+| 3 — Home and analytics | ✅ Done on the phone: maintenance and repairs (A8), documents (local file), monthly reports (A9, shared by email), history, customizable dashboard. **Without** Cloud Storage or automatic email delivery (they need Blaze). |
+| Languages | ✅ Done (2.2.0): English by default, Spanish selectable in Settings and on the sign-in screen; seed records renamed when the language changes; documentation in English. |
+| 4 — Expansion | ⏳ Pending. |
 
-## Para terminar las fases 0–3
+## To finish phases 0–3
 
-1. Copiar `app/google-services.json`, publicar `firestore.rules` y probar registro, sincronización entre dos teléfonos y reinstalación (pasos en [INTEGRATIONS_SETUP.md](INTEGRATIONS_SETUP.md)).
-2. Pasar un hogar local a la nube: hoy, al configurar Firebase, las cuentas locales dejan de poder entrar y sus datos no se suben solos.
-3. CI: `:app:assembleDebug`, `:app:testDebugUnitTest` y `firebase-tests` en GitHub Actions.
-4. Si se activa Blaze: subir archivos de documentos a Cloud Storage y una Cloud Function que envíe el reporte mensual por correo.
-5. Pruebas de UI con Compose y revisión de accesibilidad (TalkBack, tamaños de letra grandes).
+1. Copy `app/google-services.json`, publish `firestore.rules` and test sign-up, sync between two phones and reinstalling (steps in [INTEGRATIONS_SETUP.md](INTEGRATIONS_SETUP.md)).
+2. Move a local household to the cloud: today, when Firebase is configured, local accounts can no longer sign in and their data isn't uploaded automatically.
+3. CI: `:app:assembleDebug`, `:app:testDebugUnitTest` and `firebase-tests` on GitHub Actions.
+4. If Blaze is enabled: upload document files to Cloud Storage and a Cloud Function that emails the monthly report.
+5. Compose UI tests and an accessibility review (TalkBack, large font sizes).
 
-## Fase 4 — Expansión
+## Phase 4 — Expansion
 
-Varios miembros con invitaciones (documento de invitación + reglas), push con FCM, integración con D1/Ara (`store`, `store_product`, `price_observation`), comparación e historial de precios, sugerencias de compra según presupuesto, recomendaciones de comidas, predicción de agotamiento del inventario, iOS.
+Multiple members with invitations (invitation document + rules), push with FCM, D1/Ara integration (`store`, `store_product`, `price_observation`), price comparison and history, shopping suggestions based on the budget, meal recommendations, inventory depletion prediction, iOS.
 
-## Decisiones pendientes del propietario
+## Owner's pending decisions
 
 
-| # | Pregunta | Recomendación |
+| # | Question | Recommendation |
 |---|---|---|
-| P1 | ~~¿Reemplazar el prototipo?~~ Resuelto: se mantiene SQLite (`SQLiteOpenHelper`) + Firebase y se evoluciona. | — |
-| P2 | Nombre del producto y del paquete: "Home Management" con `com.homeos.homeos`, o un nombre nuevo. | Decidirlo antes de publicar en Play Store, porque el `applicationId` no se puede cambiar después. |
-| P3 | ¿Se activa el plan Blaze de Firebase (pago por uso con cuota gratuita)? | Hace falta para Cloud Functions (reportes automáticos por correo) y para Storage en proyectos nuevos. Se puede decidir en la fase 3. |
-| P4 | ¿Con qué cuenta se envían los reportes por correo? | SMTP con contraseña de aplicación de Gmail mediante la extensión *Trigger Email*: es lo más simple. |
+| P1 | ~~Replace the prototype?~~ Resolved: keep SQLite (`SQLiteOpenHelper`) + Firebase and evolve it. | — |
+| P2 | ~~Product name.~~ Resolved: **HomeOS**, package `com.homeos.homeos`. | — |
+| P3 | Enable the Firebase Blaze plan (pay-as-you-go with a free tier)? | Needed for Cloud Functions (automatic email reports) and for Storage in new projects. Can be decided in phase 3. |
+| P4 | Which account sends the email reports? | SMTP with a Gmail app password through the *Trigger Email* extension: the simplest option. |

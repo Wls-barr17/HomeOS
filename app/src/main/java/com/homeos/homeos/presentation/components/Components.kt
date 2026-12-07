@@ -1,5 +1,6 @@
 package com.homeos.homeos.presentation.components
 
+import com.homeos.homeos.core.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.homeos.homeos.core.Dates
 import com.homeos.homeos.core.Money
 import com.homeos.homeos.core.Qty
@@ -69,7 +71,7 @@ fun ScreenScaffold(
                         subtitle?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 },
-                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Filled.ChevronLeft, "Volver") } },
+                navigationIcon = { if (onBack != null) IconButton(onClick = onBack) { Icon(Icons.Filled.ChevronLeft, tr("Volver", "Back")) } },
                 actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
@@ -80,7 +82,7 @@ fun ScreenScaffold(
 }
 
 @Composable
-fun AddFab(text: String = "Añadir", icon: ImageVector = Icons.Filled.Add, onClick: () -> Unit) {
+fun AddFab(text: String = tr("Añadir", "Add"), icon: ImageVector = Icons.Filled.Add, onClick: () -> Unit) {
     ExtendedFloatingActionButton(onClick = onClick, icon = { Icon(icon, null) }, text = { Text(text) })
 }
 
@@ -156,9 +158,12 @@ fun RatioBar(ratio: Float, modifier: Modifier = Modifier) {
 
 @Composable
 fun StatValue(label: String, value: String, color: Color? = null, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color ?: MaterialTheme.colorScheme.onSurface)
+        // Long amounts (US$ 1,234,567.00) shrink to fit one line instead of wrapping the symbol apart.
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color ?: MaterialTheme.colorScheme.onSurface,
+            maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
     }
 }
 
@@ -178,12 +183,12 @@ fun Tabs(titles: List<String>, selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-fun ConfirmDialog(title: String, text: String, confirm: String = "Eliminar", onDismiss: () -> Unit, onConfirm: () -> Unit) {
+fun ConfirmDialog(title: String, text: String, confirm: String = tr("Eliminar", "Delete"), onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) }, text = { Text(text) },
         confirmButton = { Button(onClick = { onConfirm(); onDismiss() }) { Text(confirm) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) } },
     )
 }
 
@@ -195,7 +200,7 @@ fun FormDialog(
     title: String,
     onDismiss: () -> Unit,
     onSave: () -> String?,
-    saveLabel: String = "Guardar",
+    saveLabel: String = tr("Guardar", "Save"),
     onDelete: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -205,7 +210,7 @@ fun FormDialog(
         title = {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(title, modifier = Modifier.weight(1f))
-                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, "Cerrar") }
+                IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, tr("Cerrar", "Close")) }
             }
         },
         text = {
@@ -216,8 +221,8 @@ fun FormDialog(
         },
         confirmButton = { Button(onClick = { error = onSave() }) { Text(saveLabel) } },
         dismissButton = {
-            if (onDelete != null) TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Eliminar") }
-            else TextButton(onClick = onDismiss) { Text("Cancelar") }
+            if (onDelete != null) TextButton(onClick = onDelete, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(tr("Eliminar", "Delete")) }
+            else TextButton(onClick = onDismiss) { Text(tr("Cancelar", "Cancel")) }
         },
     )
 }
@@ -229,7 +234,7 @@ fun TextInput(value: String, onChange: (String) -> Unit, label: String, singleLi
 }
 
 @Composable
-fun MoneyInput(value: String, onChange: (String) -> Unit, label: String = "Valor (COP)") =
+fun MoneyInput(value: String, onChange: (String) -> Unit, label: String = tr("Valor (${com.homeos.homeos.core.Money.currency})", "Amount (${com.homeos.homeos.core.Money.currency})")) =
     TextInput(value, onChange, label, keyboard = KeyboardType.Decimal)
 
 @Composable
@@ -247,8 +252,8 @@ fun DateInput(value: LocalDate?, onChange: (LocalDate?) -> Unit, label: String, 
         label = { Text(label) },
         trailingIcon = {
             Row {
-                if (clearable && value != null) IconButton(onClick = { onChange(null) }) { Icon(Icons.Filled.Close, "Quitar fecha") }
-                IconButton(onClick = { open = true }) { Icon(Icons.Filled.CalendarMonth, "Elegir fecha") }
+                if (clearable && value != null) IconButton(onClick = { onChange(null) }) { Icon(Icons.Filled.Close, tr("Quitar fecha", "Clear date")) }
+                IconButton(onClick = { open = true }) { Icon(Icons.Filled.CalendarMonth, tr("Elegir fecha", "Pick date")) }
             }
         },
         modifier = Modifier.fillMaxWidth().clickable { open = true },
@@ -261,15 +266,15 @@ fun DateInput(value: LocalDate?, onChange: (LocalDate?) -> Unit, label: String, 
                 TextButton(onClick = {
                     state.selectedDateMillis?.let { onChange(Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate()) }
                     open = false
-                }) { Text("Aceptar") }
+                }) { Text(tr("Aceptar", "OK")) }
             },
-            dismissButton = { TextButton(onClick = { open = false }) { Text("Cancelar") } },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(tr("Cancelar", "Cancel")) } },
         ) { DatePicker(state = state) }
     }
 }
 
 @Composable
-fun TimeInput(value: String, onChange: (String) -> Unit, label: String = "Hora (HH:MM, opcional)") =
+fun TimeInput(value: String, onChange: (String) -> Unit, label: String = tr("Hora (HH:MM, opcional)", "Time (HH:MM, optional)")) =
     TextInput(value, { s -> onChange(s.filter { it.isDigit() || it == ':' }.take(5)) }, label, keyboard = KeyboardType.Number)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -291,7 +296,7 @@ fun <T> Dropdown(label: String, options: List<Pair<T, String>>, selected: T, onS
 
 /** Recurrence presets; monthly rules are pinned to the day of [anchor] to avoid drift (31st → 28th → 28th…). */
 @Composable
-fun RecurrenceInput(value: String?, onChange: (String?) -> Unit, anchor: LocalDate?, label: String = "Repetición", allowNone: Boolean = true) {
+fun RecurrenceInput(value: String?, onChange: (String?) -> Unit, anchor: LocalDate?, label: String = tr("Repetición", "Repeat"), allowNone: Boolean = true) {
     val presets = Recurrence.PRESETS.filter { allowNone || it.first != null }
     val base = value?.split(';')?.filterNot { it.startsWith("BYMONTHDAY") }?.joinToString(";")
     val options = presets.map { it.first to it.second }.let { if (base != null && presets.none { it.first == base }) it + (base to Recurrence.describe(value)) else it }
@@ -305,11 +310,11 @@ fun pin(rule: String?, anchor: LocalDate?): String? {
 }
 
 @Composable
-fun QtyInput(qty: String, onQty: (String) -> Unit, unit: String, onUnit: (String) -> Unit, label: String = "Cantidad") {
+fun QtyInput(qty: String, onQty: (String) -> Unit, unit: String, onUnit: (String) -> Unit, label: String = tr("Cantidad", "Quantity")) {
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedTextField(qty, { onQty(it.filter { c -> c.isDigit() || c == ',' || c == '.' }) }, label = { Text(label) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
-        Dropdown("Unidad", Qty.UNITS.map { it to it }.let { if (unit in Qty.UNITS) it else it + (unit to unit) }, unit, onUnit, Modifier.weight(1f))
+        Dropdown(tr("Unidad", "Unit"), Qty.UNITS.map { it to Qty.unitLabel(it) }.let { if (unit in Qty.UNITS) it else it + (unit to Qty.unitLabel(unit)) }, unit, onUnit, Modifier.weight(1f))
     }
 }
 

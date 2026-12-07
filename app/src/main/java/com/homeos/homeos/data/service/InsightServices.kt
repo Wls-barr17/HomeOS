@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.service
 
+import com.homeos.homeos.core.tr
 import com.homeos.homeos.core.Dates
 import com.homeos.homeos.core.Money
 import com.homeos.homeos.core.Recurrence
@@ -9,7 +10,11 @@ import com.homeos.homeos.domain.*
 import java.time.LocalDate
 import java.time.YearMonth
 
-enum class AgendaKind(val label: String) { TASK("Tarea"), BILL("Factura"), MEAL("Comida"), WASTE("Residuos"), MAINTENANCE("Mantenimiento"), EVENT("Evento"), LAUNDRY("Lavandería"), REMINDER("Recordatorio"), REPAIR("Reparación") }
+enum class AgendaKind(private val es: String, private val en: String) {
+    TASK("Tarea", "Task"), BILL("Factura", "Bill"), MEAL("Comida", "Meal"), WASTE("Residuos", "Waste"), MAINTENANCE("Mantenimiento", "Maintenance"),
+    EVENT("Evento", "Event"), LAUNDRY("Lavandería", "Laundry"), REMINDER("Recordatorio", "Reminder"), REPAIR("Reparación", "Repair");
+    val label: String get() = tr(es, en)
+}
 data class AgendaItem(val date: LocalDate, val kind: AgendaKind, val title: String, val detail: String? = null, val refId: String? = null)
 
 /** Unified calendar built from every module (no table of its own besides manual events). */
@@ -26,7 +31,7 @@ class CalendarService(private val store: Store, private val home: HomeService) {
             val first = Dates.parseIso(b.nextDueOn) ?: return@forEach
             val rec = Recurrence.parse(b.recurrenceRule)
             val dates = if (rec == null) listOf(first).filter { !it.isBefore(from) && !it.isAfter(to) } else rec.between(first, from, to)
-            dates.forEach { out += AgendaItem(it, AgendaKind.BILL, "Pagar ${b.name}", b.expectedAmountMinor?.let(Money::format), b.id) }
+            dates.forEach { out += AgendaItem(it, AgendaKind.BILL, tr("Pagar ${b.name}", "Pay ${b.name}"), b.expectedAmountMinor?.let(Money::format), b.id) }
         }
         val recipes = store.list(T.recipe).associateBy { it.id }
         store.list(T.meal, "planned_on BETWEEN ? AND ?", listOf(f, t)).forEach {
@@ -35,7 +40,7 @@ class CalendarService(private val store: Store, private val home: HomeService) {
         store.list(T.waste, "active = 1").forEach { w ->
             val anchor = Dates.parseIso(w.anchorOn) ?: return@forEach
             Recurrence.parse(w.recurrenceRule)?.between(anchor, from, to)?.forEach {
-                out += AgendaItem(it, AgendaKind.WASTE, "Recolección: ${w.wasteType.label}", w.collectionTime, w.id)
+                out += AgendaItem(it, AgendaKind.WASTE, tr("Recolección: ${w.wasteType.label}", "Pickup: ${w.wasteType.label}"), w.collectionTime, w.id)
             }
         }
         store.list(T.plan, "active = 1").forEach { p ->
@@ -51,12 +56,12 @@ class CalendarService(private val store: Store, private val home: HomeService) {
             val start = Dates.dateOf(e.startsAt)
             val rec = Recurrence.parse(e.recurrenceRule)
             val dates = if (rec == null) listOf(start).filter { !it.isBefore(from) && !it.isAfter(to) } else rec.between(start, from, to)
-            val time = if (e.allDay) "Todo el día" else Dates.timeOf(e.startsAt).toString()
+            val time = if (e.allDay) tr("Todo el día", "All day") else Dates.timeOf(e.startsAt).toString()
             dates.forEach { out += AgendaItem(it, AgendaKind.EVENT, e.title, listOfNotNull(time, e.location).joinToString(" · "), e.id) }
         }
         val fromMs = Dates.toMs(from, java.time.LocalTime.MIN); val toMs = Dates.toMs(to, java.time.LocalTime.MAX)
         store.list(T.laundry, "started_at BETWEEN ? AND ?", listOf(fromMs, toMs)).forEach {
-            out += AgendaItem(Dates.dateOf(it.startedAt), AgendaKind.LAUNDRY, "Lavada: ${it.clothingType.label}", it.status.label, it.id)
+            out += AgendaItem(Dates.dateOf(it.startedAt), AgendaKind.LAUNDRY, tr("Lavada: ${it.clothingType.label}", "Load: ${it.clothingType.label}"), it.status.label, it.id)
         }
         store.list(T.reminder, "active = 1 AND source_type IS NULL AND remind_at BETWEEN ? AND ?", listOf(fromMs, toMs)).forEach {
             out += AgendaItem(Dates.dateOf(it.remindAt), AgendaKind.REMINDER, it.title, Dates.timeOf(it.remindAt).toString().take(5), it.id)
@@ -89,14 +94,14 @@ class DashboardService(
         val budgets = finance.budgetUsage(month)
         val totalLimit = budgets.sumOf { it.budget.limitMinor }
         val alerts = mutableListOf<Alert>()
-        finance.overdueBills().forEach { alerts += Alert("Factura vencida: ${it.name}", "Venció el ${Dates.showIso(it.nextDueOn)}", 3, "finance") }
-        budgets.filter { it.ratio >= 1f }.forEach { alerts += Alert("Presupuesto excedido: ${it.category?.name}", "${Money.format(it.spentMinor)} de ${Money.format(it.budget.limitMinor)}", 3, "finance") }
-        budgets.filter { it.ratio in 0.8f..0.9999f }.forEach { alerts += Alert("Presupuesto al ${(it.ratio * 100).toInt()} %: ${it.category?.name}", "Quedan ${Money.format(it.budget.limitMinor - it.spentMinor)}", 2, "finance") }
-        inventory.lowStock().let { if (it.isNotEmpty()) alerts += Alert("Bajo inventario (${it.size})", it.take(4).joinToString(", ") { r -> r.product.name }, 2, "inventory") }
-        inventory.expiring().let { if (it.isNotEmpty()) alerts += Alert("Por vencer (${it.size})", it.take(4).joinToString(", ") { r -> "${r.product.name} (${Dates.showIso(r.item.expiresOn)})" }, 2, "inventory") }
-        tasks.overdue().let { if (it.isNotEmpty()) alerts += Alert("Tareas atrasadas (${it.size})", it.take(3).joinToString(", ") { t -> t.title }, 2, "tasks") }
-        maintenance.warrantiesExpiring().forEach { alerts += Alert("Garantía por vencer: ${it.name}", "Hasta el ${Dates.showIso(it.warrantyUntil)}", 1, "maintenance") }
-        documents.expiring().forEach { alerts += Alert("Documento por vencer: ${it.title}", "Vence el ${Dates.showIso(it.expiresOn)}", 1, "documents") }
+        finance.overdueBills().forEach { alerts += Alert(tr("Factura vencida: ${it.name}", "Overdue bill: ${it.name}"), tr("Venció el ${Dates.showIso(it.nextDueOn)}", "Was due ${Dates.showIso(it.nextDueOn)}"), 3, "finance") }
+        budgets.filter { it.ratio >= 1f }.forEach { alerts += Alert(tr("Presupuesto excedido: ${it.category?.name}", "Budget exceeded: ${it.category?.name}"), tr("${Money.format(it.spentMinor)} de ${Money.format(it.budget.limitMinor)}", "${Money.format(it.spentMinor)} of ${Money.format(it.budget.limitMinor)}"), 3, "finance") }
+        budgets.filter { it.ratio in 0.8f..0.9999f }.forEach { alerts += Alert(tr("Presupuesto al ${(it.ratio * 100).toInt()} %: ${it.category?.name}", "Budget at ${(it.ratio * 100).toInt()}%: ${it.category?.name}"), tr("Quedan ${Money.format(it.budget.limitMinor - it.spentMinor)}", "${Money.format(it.budget.limitMinor - it.spentMinor)} left"), 2, "finance") }
+        inventory.lowStock().let { if (it.isNotEmpty()) alerts += Alert(tr("Bajo inventario (${it.size})", "Low stock (${it.size})"), it.take(4).joinToString(", ") { r -> r.product.name }, 2, "inventory") }
+        inventory.expiring().let { if (it.isNotEmpty()) alerts += Alert(tr("Por vencer (${it.size})", "Expiring soon (${it.size})"), it.take(4).joinToString(", ") { r -> "${r.product.name} (${Dates.showIso(r.item.expiresOn)})" }, 2, "inventory") }
+        tasks.overdue().let { if (it.isNotEmpty()) alerts += Alert(tr("Tareas atrasadas (${it.size})", "Overdue tasks (${it.size})"), it.take(3).joinToString(", ") { t -> t.title }, 2, "tasks") }
+        maintenance.warrantiesExpiring().forEach { alerts += Alert(tr("Garantía por vencer: ${it.name}", "Warranty expiring: ${it.name}"), tr("Hasta el ${Dates.showIso(it.warrantyUntil)}", "Until ${Dates.showIso(it.warrantyUntil)}"), 1, "maintenance") }
+        documents.expiring().forEach { alerts += Alert(tr("Documento por vencer: ${it.title}", "Document expiring: ${it.title}"), tr("Vence el ${Dates.showIso(it.expiresOn)}", "Expires ${Dates.showIso(it.expiresOn)}"), 1, "documents") }
         val today = Dates.today()
         return DashboardData(
             month = finance.monthSummary(month),
@@ -138,32 +143,33 @@ class ReportService(private val store: Store, private val finance: FinanceServic
     }
 
     fun toText(r: MonthlyReport, householdName: String): String = buildString {
-        appendLine("Reporte mensual · $householdName · ${Dates.showMonth(r.month)}")
+        appendLine(tr("Reporte mensual · $householdName · ${Dates.showMonth(r.month)}", "Monthly report · $householdName · ${Dates.showMonth(r.month)}"))
         appendLine()
-        appendLine("FINANZAS")
-        appendLine("Ingresos: ${Money.format(r.summary.incomeMinor)}")
-        appendLine("Gastos: ${Money.format(r.summary.expenseMinor)}")
-        appendLine("Balance: ${Money.format(r.summary.balanceMinor)}")
+        appendLine(tr("FINANZAS", "FINANCES"))
+        appendLine(tr("Ingresos: ${Money.format(r.summary.incomeMinor)}", "Income: ${Money.format(r.summary.incomeMinor)}"))
+        appendLine(tr("Gastos: ${Money.format(r.summary.expenseMinor)}", "Expenses: ${Money.format(r.summary.expenseMinor)}"))
+        appendLine(tr("Balance: ${Money.format(r.summary.balanceMinor)}", "Balance: ${Money.format(r.summary.balanceMinor)}"))
         val diff = r.summary.expenseMinor - r.previous.expenseMinor
-        appendLine("Gastos frente al mes anterior: ${if (diff >= 0) "+" else "−"}${Money.format(kotlin.math.abs(diff))}")
+        val diffText = "${if (diff >= 0) "+" else "−"}${Money.format(kotlin.math.abs(diff))}"
+        appendLine(tr("Gastos frente al mes anterior: $diffText", "Expenses vs. last month: $diffText"))
         appendLine()
         if (r.byCategory.isNotEmpty()) {
-            appendLine("GASTOS POR CATEGORÍA")
-            r.byCategory.forEach { appendLine("• ${it.category?.name ?: "Sin categoría"}: ${Money.format(it.spentMinor)}") }
+            appendLine(tr("GASTOS POR CATEGORÍA", "EXPENSES BY CATEGORY"))
+            r.byCategory.forEach { appendLine("• ${it.category?.name ?: tr("Sin categoría", "Uncategorized")}: ${Money.format(it.spentMinor)}") }
             appendLine()
         }
         if (r.budgets.isNotEmpty()) {
-            appendLine("PRESUPUESTOS")
-            r.budgets.forEach { appendLine("• ${it.category?.name}: ${Money.format(it.spentMinor)} de ${Money.format(it.budget.limitMinor)} (${(it.ratio * 100).toInt()} %)") }
+            appendLine(tr("PRESUPUESTOS", "BUDGETS"))
+            r.budgets.forEach { appendLine(tr("• ${it.category?.name}: ${Money.format(it.spentMinor)} de ${Money.format(it.budget.limitMinor)} (${(it.ratio * 100).toInt()} %)", "• ${it.category?.name}: ${Money.format(it.spentMinor)} of ${Money.format(it.budget.limitMinor)} (${(it.ratio * 100).toInt()}%)")) }
             appendLine()
         }
-        appendLine("HOGAR")
-        appendLine("Compras cerradas: ${r.shoppingTrips} (${Money.format(r.shoppingSpentMinor)})")
-        appendLine("Tareas completadas: ${r.tasksCompleted}")
-        appendLine("Mantenimiento y reparaciones: ${Money.format(r.repairsSpentMinor)}")
-        appendLine("Lavadas: ${r.laundryLoads}")
-        appendLine("Comidas preparadas: ${r.mealsCooked}")
+        appendLine(tr("HOGAR", "HOUSEHOLD"))
+        appendLine(tr("Compras cerradas: ${r.shoppingTrips} (${Money.format(r.shoppingSpentMinor)})", "Shopping trips: ${r.shoppingTrips} (${Money.format(r.shoppingSpentMinor)})"))
+        appendLine(tr("Tareas completadas: ${r.tasksCompleted}", "Tasks completed: ${r.tasksCompleted}"))
+        appendLine(tr("Mantenimiento y reparaciones: ${Money.format(r.repairsSpentMinor)}", "Maintenance & repairs: ${Money.format(r.repairsSpentMinor)}"))
+        appendLine(tr("Lavadas: ${r.laundryLoads}", "Laundry loads: ${r.laundryLoads}"))
+        appendLine(tr("Comidas preparadas: ${r.mealsCooked}", "Meals cooked: ${r.mealsCooked}"))
         appendLine()
-        appendLine("Generado por Home Management.")
+        appendLine(tr("Generado por HomeOS.", "Generated by HomeOS."))
     }
 }

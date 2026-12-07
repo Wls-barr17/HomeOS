@@ -8,8 +8,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.homeos.homeos.AppContainer
 import com.homeos.homeos.core.Dates
+import com.homeos.homeos.core.I18n
+import com.homeos.homeos.core.Lang
 import com.homeos.homeos.core.PasswordHasher
 import com.homeos.homeos.data.db.T
+import com.homeos.homeos.data.service.Defaults
 import com.homeos.homeos.data.service.Session
 import com.homeos.homeos.domain.*
 import kotlinx.coroutines.runBlocking
@@ -27,21 +30,26 @@ class HomeIntegrationTest {
     private lateinit var context: Context
     private lateinit var dbName: String
     private lateinit var prefsName: String
+    private lateinit var langPrefsName: String
     private lateinit var c: AppContainer
 
     @Before fun setUp() {
         context = InstrumentationRegistry.getInstrumentation().targetContext
         val n = System.nanoTime()
-        dbName = "homeos_it_$n.db"; prefsName = "homeos_it_session_$n"
+        dbName = "homeos_it_$n.db"; prefsName = "homeos_it_session_$n"; langPrefsName = "homeos_it_lang_$n"
+        // The automation assertions below read Spanish titles; the English path has its own test.
+        I18n.set(Lang.ES)
     }
 
     @After fun tearDown() {
         if (::c.isInitialized) c.database.close()
         context.deleteDatabase(dbName)
         context.deleteSharedPreferences(prefsName)
+        context.deleteSharedPreferences(langPrefsName)
+        I18n.set(Lang.EN)
     }
 
-    private fun open() = AppContainer(context, dbName, prefsName).also { c = it }
+    private fun open() = AppContainer(context, dbName, prefsName, langPrefsName).also { c = it }
     private fun registerFresh(): Session = runBlocking { open().auth.register("Ana Prueba", "ana-${System.nanoTime()}@homeos.local", "ClaveSegura2026") }
 
     // ───── Migration v1 → v2 ─────
@@ -130,6 +138,35 @@ class HomeIntegrationTest {
         // Local sessions never write to the outbox.
         assertEquals(0L, s.longQuery("SELECT COUNT(*) FROM sync_outbox"))
         assertTrue(s.longQuery("SELECT COUNT(*) FROM activity_log") > 0)
+    }
+
+    @Test fun englishHouseholdAndLanguageSwitchRenamesOnlyDefaults() {
+        I18n.set(Lang.EN)
+        val session = registerFresh()
+        val s = c.store
+        assertTrue(s.list(T.category).any { it.name == "Groceries" && it.kind == CategoryKind.EXPENSE })
+        assertEquals(setOf("Cash", "Savings"), s.list(T.account).map { it.name }.toSet())
+        assertEquals("Ana's home", c.households.household()!!.name)
+        val custom = c.finance.categories(CategoryKind.EXPENSE).first { it.name == "Groceries" }.copy(id = com.homeos.homeos.core.newId(), name = "Mascotas", isDefault = false)
+        s.save(T.category, custom)
+
+        c.setLanguage(Lang.ES)
+        assertEquals(Lang.ES, c.language.lang)
+        assertEquals(Lang.ES, c.language.dataLangFor(session.householdId))
+        assertTrue(s.list(T.category).any { it.name == "Mercado" })
+        assertFalse(s.list(T.category).any { it.name == "Groceries" })
+        assertTrue(s.list(T.category).any { it.name == "Mascotas" }) // the user's own name is kept
+        assertEquals(setOf("Efectivo", "Ahorros"), s.list(T.account).map { it.name }.toSet())
+        assertTrue(s.list(T.location).any { it.name == "Despensa" })
+        assertEquals("Mercado", c.shopping.defaultList().name)
+        assertEquals("Hogar de Ana", c.households.household()!!.name)
+        // Automations still find the default category after the rename.
+        val list = c.shopping.defaultList()
+        c.shopping.addItem(list.id, "Pan", 1000, "un", estimatedMinor = 3_000_00)
+        c.shopping.togglePurchased(c.store.list(T.item).first { it.listId == list.id }, 3_000_00)
+        val cash = c.finance.accounts().first { it.type == AccountType.CASH }
+        val expense = c.shopping.closeList(list.id, createExpense = true, accountId = cash.id, categoryId = null, addToInventory = false).expense!!
+        assertTrue(Defaults.GROCERIES.matches(c.finance.categories().first { it.id == expense.categoryId }.name))
     }
 
     // ───── A1 + A2: shopping ↔ inventory ↔ finance ─────

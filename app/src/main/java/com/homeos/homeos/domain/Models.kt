@@ -1,6 +1,7 @@
 package com.homeos.homeos.domain
 
 import com.homeos.homeos.core.newId
+import com.homeos.homeos.core.tr
 
 // Every synced entity carries id + householdId; bookkeeping columns (created_at, version,
 // deleted_at, server_updated_at) are handled by the Store, not by the models.
@@ -10,13 +11,13 @@ data class Household(val id: String = newId(), val name: String, val currency: S
 data class Member(val householdId: String, val userKey: String, val displayName: String, val role: String = "OWNER")
 
 // ───── Finanzas ─────
-enum class AccountType(val label: String) { CASH("Efectivo"), BANK("Banco"), CARD("Tarjeta"), SAVINGS("Ahorro") }
+enum class AccountType(private val es: String, private val en: String) { CASH("Efectivo", "Cash"), BANK("Banco", "Bank"), CARD("Tarjeta", "Card"), SAVINGS("Ahorro", "Savings"); val label: String get() = tr(es, en) }
 data class Account(val id: String = newId(), val householdId: String, val name: String, val type: AccountType = AccountType.CASH, val openingBalanceMinor: Long = 0, val archived: Boolean = false)
 
-enum class CategoryKind(val label: String) { EXPENSE("Gasto"), INCOME("Ingreso") }
+enum class CategoryKind(private val es: String, private val en: String) { EXPENSE("Gasto", "Expense"), INCOME("Ingreso", "Income"); val label: String get() = tr(es, en) }
 data class Category(val id: String = newId(), val householdId: String, val name: String, val kind: CategoryKind, val color: String? = null, val isDefault: Boolean = false, val archived: Boolean = false)
 
-enum class TxnType(val label: String) { INCOME("Ingreso"), EXPENSE("Gasto"), TRANSFER("Transferencia") }
+enum class TxnType(private val es: String, private val en: String) { INCOME("Ingreso", "Income"), EXPENSE("Gasto", "Expense"), TRANSFER("Transferencia", "Transfer"); val label: String get() = tr(es, en) }
 data class Txn(
     val id: String = newId(), val householdId: String, val type: TxnType, val amountMinor: Long,
     val accountId: String, val toAccountId: String? = null, val categoryId: String? = null,
@@ -44,7 +45,7 @@ data class InventoryItem(
     val quantityMilli: Long = 0, val unit: String = "un", val minQuantityMilli: Long? = null,
     val expiresOn: String? = null, val openedOn: String? = null,
 )
-enum class MovementReason(val label: String) { PURCHASE("Compra"), CONSUME("Consumo"), ADJUST("Ajuste"), EXPIRED("Vencido"), DISCARD("Desechado"), MEAL("Comida") }
+enum class MovementReason(private val es: String, private val en: String) { PURCHASE("Compra", "Purchase"), CONSUME("Consumo", "Used"), ADJUST("Ajuste", "Adjustment"), EXPIRED("Vencido", "Expired"), DISCARD("Desechado", "Discarded"), MEAL("Comida", "Meal"); val label: String get() = tr(es, en) }
 data class InventoryMovement(
     val id: String = newId(), val householdId: String, val inventoryItemId: String, val deltaMilli: Long,
     val reason: MovementReason, val sourceType: String? = null, val sourceId: String? = null, val occurredAt: Long,
@@ -53,9 +54,9 @@ data class InventoryMovement(
 // ───── Compras ─────
 enum class ListStatus { ACTIVE, COMPLETED, ARCHIVED }
 data class ShoppingList(val id: String = newId(), val householdId: String, val name: String, val storeName: String? = null, val status: ListStatus = ListStatus.ACTIVE, val completedAt: Long? = null)
-enum class Priority(val label: String) { LOW("Baja"), NORMAL("Normal"), HIGH("Alta"), URGENT("Urgente") }
-enum class ItemStatus(val label: String) { PENDING("Pendiente"), PURCHASED("Comprado"), SKIPPED("Descartado") }
-enum class ItemOrigin(val label: String) { MANUAL("Manual"), LOW_STOCK("Bajo inventario"), MEAL_PLAN("Plan de comidas") }
+enum class Priority(private val es: String, private val en: String) { LOW("Baja", "Low"), NORMAL("Normal", "Normal"), HIGH("Alta", "High"), URGENT("Urgente", "Urgent"); val label: String get() = tr(es, en) }
+enum class ItemStatus(private val es: String, private val en: String) { PENDING("Pendiente", "Pending"), PURCHASED("Comprado", "Purchased"), SKIPPED("Descartado", "Skipped"); val label: String get() = tr(es, en) }
+enum class ItemOrigin(private val es: String, private val en: String) { MANUAL("Manual", "Manual"), LOW_STOCK("Bajo inventario", "Low stock"), MEAL_PLAN("Plan de comidas", "Meal plan"); val label: String get() = tr(es, en) }
 data class ShoppingItem(
     val id: String = newId(), val householdId: String, val listId: String, val productId: String? = null,
     val name: String, val quantityMilli: Long = 1000, val unit: String = "un", val priority: Priority = Priority.NORMAL,
@@ -64,7 +65,7 @@ data class ShoppingItem(
 )
 
 // ───── Tareas y recordatorios ─────
-enum class TaskStatus(val label: String) { TODO("Pendiente"), IN_PROGRESS("En progreso"), DONE("Hecha"), CANCELLED("Cancelada") }
+enum class TaskStatus(private val es: String, private val en: String) { TODO("Pendiente", "To do"), IN_PROGRESS("En progreso", "In progress"), DONE("Hecha", "Done"), CANCELLED("Cancelada", "Cancelled"); val label: String get() = tr(es, en) }
 data class HomeTask(
     val id: String = newId(), val householdId: String, val seriesId: String? = null, val title: String,
     val description: String? = null, val area: String? = null, val priority: Priority = Priority.NORMAL,
@@ -82,8 +83,8 @@ data class Reminder(
 // ───── Comidas ─────
 data class Recipe(val id: String = newId(), val householdId: String, val name: String, val servings: Int = 2, val prepMinutes: Int? = null, val instructions: String? = null)
 data class RecipeIngredient(val id: String = newId(), val householdId: String, val recipeId: String, val productId: String, val quantityMilli: Long, val unit: String, val optional: Boolean = false)
-enum class MealSlot(val label: String) { BREAKFAST("Desayuno"), LUNCH("Almuerzo"), DINNER("Cena"), SNACK("Snack") }
-enum class MealStatus(val label: String) { PLANNED("Planeada"), COOKED("Preparada"), SKIPPED("Omitida") }
+enum class MealSlot(private val es: String, private val en: String) { BREAKFAST("Desayuno", "Breakfast"), LUNCH("Almuerzo", "Lunch"), DINNER("Cena", "Dinner"), SNACK("Snack", "Snack"); val label: String get() = tr(es, en) }
+enum class MealStatus(private val es: String, private val en: String) { PLANNED("Planeada", "Planned"), COOKED("Preparada", "Cooked"), SKIPPED("Omitida", "Skipped"); val label: String get() = tr(es, en) }
 data class MealPlanEntry(
     val id: String = newId(), val householdId: String, val plannedOn: String, val slot: MealSlot,
     val recipeId: String? = null, val note: String? = null, val servings: Int? = null, val status: MealStatus = MealStatus.PLANNED,
@@ -95,15 +96,15 @@ data class CalendarEvent(
     val location: String? = null, val startsAt: Long, val endsAt: Long? = null, val allDay: Boolean = false, val recurrenceRule: String? = null,
 )
 
-enum class ClothingType(val label: String) { WHITES("Blancos"), COLORS("Colores"), DARKS("Oscuros"), DELICATES("Delicados"), TOWELS("Toallas"), BEDDING("Ropa de cama"), MIXED("Mixta") }
-enum class LaundryStatus(val label: String) { WASHING("Lavando"), DRYING("Secando"), DONE("Lista") }
+enum class ClothingType(private val es: String, private val en: String) { WHITES("Blancos", "Whites"), COLORS("Colores", "Colors"), DARKS("Oscuros", "Darks"), DELICATES("Delicados", "Delicates"), TOWELS("Toallas", "Towels"), BEDDING("Ropa de cama", "Bedding"), MIXED("Mixta", "Mixed"); val label: String get() = tr(es, en) }
+enum class LaundryStatus(private val es: String, private val en: String) { WASHING("Lavando", "Washing"), DRYING("Secando", "Drying"), DONE("Lista", "Ready"); val label: String get() = tr(es, en) }
 data class LaundryLoad(
     val id: String = newId(), val householdId: String, val startedAt: Long, val clothingType: ClothingType,
     val cycle: String? = null, val temperatureC: Int? = null, val cycleMinutes: Int? = null,
     val status: LaundryStatus = LaundryStatus.WASHING, val finishedAt: Long? = null, val costMinor: Long? = null, val notes: String? = null,
 )
 
-enum class WasteType(val label: String) { GENERAL("Ordinarios"), RECYCLABLE("Aprovechables"), ORGANIC("Orgánicos"), HAZARDOUS("Peligrosos"), BULKY("Voluminosos") }
+enum class WasteType(private val es: String, private val en: String) { GENERAL("Ordinarios", "General waste"), RECYCLABLE("Aprovechables", "Recyclables"), ORGANIC("Orgánicos", "Organic"), HAZARDOUS("Peligrosos", "Hazardous"), BULKY("Voluminosos", "Bulky items"); val label: String get() = tr(es, en) }
 data class WasteSchedule(
     val id: String = newId(), val householdId: String, val wasteType: WasteType, val recurrenceRule: String,
     val anchorOn: String, val collectionTime: String? = null, val remindMinutesBefore: Int = 60, val notes: String? = null, val active: Boolean = true,
@@ -114,8 +115,8 @@ data class Asset(
     val id: String = newId(), val householdId: String, val name: String, val area: String? = null, val brand: String? = null,
     val model: String? = null, val serialNumber: String? = null, val purchasedOn: String? = null, val warrantyUntil: String? = null, val notes: String? = null,
 )
-enum class Severity(val label: String) { LOW("Baja"), MEDIUM("Media"), HIGH("Alta"), CRITICAL("Crítica") }
-enum class RepairStatus(val label: String) { REPORTED("Reportada"), SCHEDULED("Programada"), IN_PROGRESS("En curso"), RESOLVED("Resuelta"), CANCELLED("Cancelada") }
+enum class Severity(private val es: String, private val en: String) { LOW("Baja", "Low"), MEDIUM("Media", "Medium"), HIGH("Alta", "High"), CRITICAL("Crítica", "Critical"); val label: String get() = tr(es, en) }
+enum class RepairStatus(private val es: String, private val en: String) { REPORTED("Reportada", "Reported"), SCHEDULED("Programada", "Scheduled"), IN_PROGRESS("En curso", "In progress"), RESOLVED("Resuelta", "Resolved"), CANCELLED("Cancelada", "Cancelled"); val label: String get() = tr(es, en) }
 data class Repair(
     val id: String = newId(), val householdId: String, val assetId: String? = null, val title: String, val description: String? = null,
     val severity: Severity = Severity.MEDIUM, val status: RepairStatus = RepairStatus.REPORTED, val reportedOn: String,
@@ -125,7 +126,7 @@ data class MaintenancePlan(
     val id: String = newId(), val householdId: String, val assetId: String? = null, val title: String,
     val recurrenceRule: String, val nextDueOn: String, val estimatedCostMinor: Long? = null, val active: Boolean = true,
 )
-enum class DocType(val label: String) { INVOICE("Factura"), WARRANTY("Garantía"), CONTRACT("Contrato"), RECEIPT("Recibo"), TAX("Impuestos"), OTHER("Otro") }
+enum class DocType(private val es: String, private val en: String) { INVOICE("Factura", "Invoice"), WARRANTY("Garantía", "Warranty"), CONTRACT("Contrato", "Contract"), RECEIPT("Recibo", "Receipt"), TAX("Impuestos", "Taxes"), OTHER("Otro", "Other"); val label: String get() = tr(es, en) }
 data class HomeDocument(
     val id: String = newId(), val householdId: String, val title: String, val type: DocType, val fileName: String,
     val mimeType: String, val sizeBytes: Long, val localPath: String, val issuedOn: String? = null, val expiresOn: String? = null,

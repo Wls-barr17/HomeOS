@@ -1,5 +1,6 @@
 package com.homeos.homeos.data.sync
 
+import com.homeos.homeos.core.tr
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -62,16 +63,16 @@ class DailyWorker(context: Context, params: WorkerParameters) : CoroutineWorker(
         runCatching {
             val low = c.inventory.lowStock(); val expiring = c.inventory.expiring()
             if (low.isNotEmpty() || expiring.isNotEmpty()) {
-                c.notifier.alert("Revisa tu inventario", buildList {
-                    if (low.isNotEmpty()) add("${low.size} con bajo inventario")
-                    if (expiring.isNotEmpty()) add("${expiring.size} por vencer")
+                c.notifier.alert(tr("Revisa tu inventario", "Check your inventory"), buildList {
+                    if (low.isNotEmpty()) add(tr("${low.size} con bajo inventario", "${low.size} low on stock"))
+                    if (expiring.isNotEmpty()) add(tr("${expiring.size} por vencer", "${expiring.size} expiring soon"))
                 }.joinToString(" · "), "inventory")
             }
         }
         val today = Dates.today()
         if (today.dayOfMonth == 1) runCatching {
             val prev = java.time.YearMonth.from(today).minusMonths(1)
-            c.notifier.alert("Reporte de ${Dates.showMonth(prev)}", "Tu reporte mensual está listo. Ábrelo para verlo o enviarlo por correo.", "reports")
+            c.notifier.alert(tr("Reporte de ${Dates.showMonth(prev)}", "${Dates.showMonth(prev)} report"), tr("Tu reporte mensual está listo. Ábrelo para verlo o enviarlo por correo.", "Your monthly report is ready. Open it to view or email it."), "reports")
         }
         return Result.success()
     }
