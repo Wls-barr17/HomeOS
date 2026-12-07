@@ -47,7 +47,7 @@ struct ReportsScreen: View {
                 .padding(.horizontal, 16)
                 .padding(.bottom, 32)
             }
-            .gesture(DragGesture(minimumDistance: 40).onEnded { v in
+            .simultaneousGesture(DragGesture(minimumDistance: 40).onEnded { v in
                 guard abs(v.translation.width) > abs(v.translation.height) * 1.5 else { return }
                 let delta = v.translation.width < 0 ? 1 : -1
                 forward = delta > 0
