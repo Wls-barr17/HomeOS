@@ -20,7 +20,8 @@ public final class ReminderService {
     /// Creates or updates the reminder that belongs to a source entity.
     public func upsertFor(_ type: SourceType, _ sourceId: String, _ title: String, _ body: String?, _ remindAt: Int64, rule: String? = nil, active: Bool = true) throws {
         let existing = try forSource(type, sourceId)
-        var r = existing ?? Reminder(householdId: try store.hid, title: title, remindAt: remindAt, sourceType: type, sourceId: sourceId)
+        let hid = try store.hid
+        var r = existing ?? Reminder(householdId: hid, title: title, remindAt: remindAt, sourceType: type, sourceId: sourceId)
         r.title = title; r.body = body; r.remindAt = remindAt; r.recurrenceRule = rule; r.active = active
         if existing == nil || existing != r { try store.save(r) }
     }
