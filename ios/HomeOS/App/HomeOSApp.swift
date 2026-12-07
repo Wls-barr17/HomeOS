@@ -1,11 +1,14 @@
 import SwiftUI
 import HomeOSKit
 import FirebaseCore
+import BackgroundTasks
+import Combine
 
 @main
 @MainActor
 struct HomeOSApp: App {
     @StateObject private var boot = Boot()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -18,18 +21,32 @@ struct HomeOSApp: App {
                 BootErrorView(message: boot.error ?? "")
             }
         }
+        .onChange(of: phase) { _, phase in
+            guard phase == .active else {
+                if phase == .background { Boot.scheduleBackgroundWork() }
+                return
+            }
+            boot.becameActive()
+        }
+        // Android's DailyWorker: inventory/monthly-report checks, reminder upkeep and a sync.
+        .backgroundTask(.appRefresh(Boot.dailyTask)) { await boot.backgroundRefresh() }
+        .backgroundTask(.appRefresh(Boot.syncTask)) { await boot.backgroundRefresh() }
     }
 }
 
 /// Creates the container once. A failure shows an error screen instead of crashing.
 @MainActor
 final class Boot: ObservableObject {
-    let app: AppModel?
-    let error: String?
+    private(set) var app: AppModel?
+    private(set) var error: String?
+    let notifier = LocalNotifier()
+    private var bag = Set<AnyCancellable>()
+    private let uiTesting = ProcessInfo.processInfo.arguments.contains("--uitesting")
+    nonisolated static let dailyTask = "com.homeos.homeos.daily"
+    nonisolated static let syncTask = "com.homeos.homeos.sync"
 
     init() {
         Boot.configureFirebaseIfPresent()
-        let uiTesting = ProcessInfo.processInfo.arguments.contains("--uitesting")
         let defaults = uiTesting ? (UserDefaults(suiteName: "uitesting") ?? .standard) : .standard
         if uiTesting { defaults.removePersistentDomain(forName: "uitesting") }
         do {
@@ -40,17 +57,62 @@ final class Boot: ObservableObject {
             try fm.createDirectory(at: files, withIntermediateDirectories: true)
             let dbName = uiTesting ? "homeos-uitest.sqlite" : "homeos.sqlite"
             if uiTesting { try? fm.removeItem(at: support.appendingPathComponent(dbName)) }
+            let cloud: CloudAuth? = (!uiTesting && FirebaseApp.app() != nil) ? FirebaseCloudAuth() : nil
             let container = try HomeContainer(databasePath: support.appendingPathComponent(dbName).path,
-                                              defaults: defaults, filesDirectory: files)
+                                              defaults: defaults, filesDirectory: files,
+                                              cloud: cloud, remote: cloud == nil ? nil : FirestoreRemote())
+            I18n.shared.set(container.language.lang)
             if uiTesting {
                 container.signOut()
                 try? container.setLanguage(.en)
             }
-            app = AppModel(container: container, appearance: AppearanceStore(defaults: defaults))
+            let model = AppModel(container: container, appearance: AppearanceStore(defaults: defaults))
+            notifier.attach(container)
+            notifier.onOpen = { [weak model] target in model?.open(target: target) }
+            if container.sessions.current != nil { container.onSessionStarted() }
+            app = model
             error = nil
+            // Signing in or out: refresh permissions, the reminder schedule and the cloud copy.
+            model.$session.dropFirst().removeDuplicates().receive(on: DispatchQueue.main)
+                .sink { [weak self] s in if s == nil { self?.notifier.rescheduleAll() } else { self?.becameActive() } }
+                .store(in: &bag)
         } catch {
             app = nil
             self.error = (error as? HomeError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    /// Foreground: notification permission, reminder schedule and a sync (cloud mode).
+    func becameActive() {
+        guard let container = app?.container, container.sessions.current != nil else { return }
+        if !uiTesting { notifier.requestPermission() }
+        notifier.rescheduleSoon()
+        if let sync = container.sync {
+            Task { try? await sync.sync() }
+        }
+    }
+
+    /// Background refresh: daily checks once per day, reminder upkeep and a sync.
+    nonisolated func backgroundRefresh() async {
+        await MainActor.run {
+            guard let container = self.app?.container, container.sessions.current != nil else { return }
+            let today = Dates.today().iso
+            let key = "homeos_daily.last_run"
+            if UserDefaults.standard.string(forKey: key) != today {
+                try? container.runDailyChecks()
+                UserDefaults.standard.set(today, forKey: key)
+            }
+            self.notifier.rescheduleAll()
+        }
+        if let sync = await MainActor.run(body: { self.app?.container.sync }) { _ = try? await sync.sync() }
+        Boot.scheduleBackgroundWork()
+    }
+
+    nonisolated static func scheduleBackgroundWork() {
+        for (id, delay) in [(dailyTask, 6 * 3600.0), (syncTask, 3600.0)] {
+            let request = BGAppRefreshTaskRequest(identifier: id)
+            request.earliestBeginDate = Date(timeIntervalSinceNow: delay)
+            try? BGTaskScheduler.shared.submit(request)
         }
     }
 
