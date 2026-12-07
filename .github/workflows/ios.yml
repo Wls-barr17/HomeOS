@@ -12,6 +12,11 @@ concurrency:
   group: ios-${{ github.ref }}
   cancel-in-progress: true
 
+# pipefail: a failing build piped through tee/xcbeautify must fail the step.
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
 jobs:
   kit:
     name: HomeOSKit tests
@@ -36,6 +41,7 @@ jobs:
     timeout-minutes: 60
     defaults:
       run:
+        shell: bash -eo pipefail {0}
         working-directory: ios
     steps:
       - uses: actions/checkout@v4
@@ -97,6 +103,7 @@ jobs:
     timeout-minutes: 60
     defaults:
       run:
+        shell: bash -eo pipefail {0}
         working-directory: ios
     steps:
       - name: Check App Store Connect secrets

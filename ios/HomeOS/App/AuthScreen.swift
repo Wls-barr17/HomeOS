@@ -27,6 +27,8 @@ struct AuthScreen: View {
                 HStack {
                     Text("HomeOS")
                         .font(.largeTitle.weight(.bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                         .accessibilityIdentifier("auth.title")
                     Spacer()
                     LanguagePicker()

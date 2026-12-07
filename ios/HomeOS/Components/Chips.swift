@@ -21,7 +21,7 @@ struct Chip: View {
                 } else if let systemImage {
                     Image(systemName: systemImage).font(.caption.weight(.semibold))
                 }
-                Text(title).font(.subheadline.weight(.medium)).lineLimit(1)
+                Text(title).font(.subheadline.weight(.medium)).lineLimit(1).fixedSize()
             }
             .padding(.horizontal, 12)
             .frame(height: 34)
