@@ -88,7 +88,7 @@ final class SmokeTests: XCTestCase {
             app.buttons["tab.\(tab)"].tap()
             sleep(1)
             XCTAssertEqual(app.state, .runningForeground, "crashed on tab \(tab)")
-            if tab != "dashboard" { XCTAssertTrue(app.buttons["fab"].isHittable, "FAB hidden on \(tab)") }
+            if tab != "dashboard" { XCTAssertTrue(app.buttons.matching(identifier: "fab").allElementsBoundByIndex.contains { $0.isHittable }, "FAB hidden on \(tab)") }
             screenshot("tab-\(tab)")
         }
         let modules = ["inventory", "meals", "calendar", "reminders", "laundry", "waste", "maintenance", "documents", "reports", "activity", "settings"]
