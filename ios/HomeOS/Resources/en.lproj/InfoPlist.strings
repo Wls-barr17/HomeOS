@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "HomeOS";
+"NSPhotoLibraryUsageDescription" = "HomeOS attaches photos of invoices, warranties and contracts to your documents.";
+"NSCameraUsageDescription" = "HomeOS uses the camera to photograph invoices, warranties and contracts for your documents.";
