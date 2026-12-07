@@ -1,28 +1,28 @@
-# Byte-compiled / optimized files
-__pycache__/
-*.py[cod]
-*$py.class
+# Gradle and Android build output
+.gradle/
+**/build/
+/captures/
+/.externalNativeBuild/
+/.cxx/
 
-# Virtual environment
-venv/
-env/
-.venv/
-
-# Distribution / packaging
-build/
-dist/
-*.egg-info/
-
-# Logs
-*.log
-
-# Jupyter Notebook
-.ipynb_checkpoints
-
-# IDE
-.vscode/
+# Android Studio local configuration
 .idea/
+*.iml
+local.properties
 
-# OS
+# Local SDKs, caches, and signing secrets
+.tooling/
+*.jks
+*.keystore
+keystore.properties
+app/google-services.json
+key.properties
+
+# OS files
 .DS_Store
 Thumbs.db
+
+# Firestore rules tests
+firebase-tests/node_modules/
+firebase-debug.log
+firestore-debug.log
