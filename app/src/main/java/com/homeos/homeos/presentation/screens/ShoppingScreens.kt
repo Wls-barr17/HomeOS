@@ -221,7 +221,7 @@ private fun CloseListDialog(vm: HomeViewModel, list: ShoppingList, items: List<S
         Text(plural(purchased.size, "producto comprado", "productos comprados") + ". Los pendientes pasarán a una lista nueva.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         SwitchRow("Registrar el gasto", expense, { expense = it })
         if (expense) {
-            MoneyInput(total, { total = it }, "Total pagado (COP)")
+            MoneyInput(total, { total = it }, "Total pagado (${com.homeos.homeos.core.Money.currency})")
             Dropdown("Cuenta", accounts.map { it.id to it.name }, accountId, { accountId = it })
             Dropdown("Categoría", cats.map { it.id to it.name }, categoryId, { categoryId = it })
         }

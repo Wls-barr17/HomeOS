@@ -35,8 +35,10 @@ fun HomeOSRoot(vm: HomeViewModel) {
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background, contentColor = MaterialTheme.colorScheme.onBackground) {
+        // Changing the household currency re-renders every amount on screen.
+        val currency by com.homeos.homeos.core.Money.currencyFlow.collectAsStateWithLifecycle()
         Box(Modifier.fillMaxSize()) {
-            if (session == null) AuthScreen(vm) else MainShell(vm)
+            key(currency) { if (session == null) AuthScreen(vm) else MainShell(vm) }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 88.dp))
         }
     }
@@ -179,7 +181,7 @@ private fun AuthScreen(vm: HomeViewModel) {
             Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(22.dp), modifier = Modifier.size(64.dp)) {
                 Box(contentAlignment = Alignment.Center) { Icon(Icons.Filled.Home, null, tint = MaterialTheme.colorScheme.primary) }
             }
-            Text("Home Management", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text("HomeOS", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(if (registering) "Crea tu cuenta" else "Centraliza, organiza y automatiza tu hogar.", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (registering) OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(email, { email = it }, label = { Text("Correo electrónico") }, singleLine = true,

@@ -31,6 +31,7 @@ class SyncEngine(private val store: Store, private val households: HouseholdServ
 
     suspend fun sync(): SyncResult = mutex.withLock {
         val pushed = push()
+        pushHouseholdMeta()
         val pulled = pull()
         store.notifyChanged(setOf("sync_outbox"))
         SyncResult(pushed, pulled)
@@ -75,6 +76,9 @@ class SyncEngine(private val store: Store, private val households: HouseholdServ
                 null,
             )
             members.forEach { m -> households.upsertHousehold(households.household()!!, Member(store.hid, m.id, m.getString("display_name") ?: "Miembro", m.getString("role") ?: "MEMBER")) }
+            // The cloud copy is now the local one: nothing pending for the household metadata.
+            store.db.execSQL("UPDATE household SET server_updated_at = updated_at WHERE id = ?", arrayOf<Any>(store.hid))
+            households.applyCurrency()
         }
 
         val fetched = mutableListOf<Triple<String, String, Map<String, Any?>>>()   // table, collection, data
@@ -173,6 +177,24 @@ class SyncEngine(private val store: Store, private val households: HouseholdServ
         val m = firestore.collection("households").document(hid).collection("members").document(uid).get().await()
         return Household(hid, h.getString("name") ?: "Hogar", h.getString("currency") ?: "COP", h.getString("timezone") ?: "America/Bogota", h.getString("owner_uid")) to
             Member(hid, uid, m.getString("display_name") ?: (user.getString("displayName") ?: "Yo"), m.getString("role") ?: "MEMBER")
+    }
+
+    /**
+     * Household name/currency are not in the outbox: push them when edited locally since the last sync,
+     * so the pull that follows does not overwrite an offline change.
+     */
+    private suspend fun pushHouseholdMeta() {
+        val row = store.query("SELECT name, currency, updated_at, COALESCE(server_updated_at, 0) FROM household WHERE id = ?", listOf(store.hid)) {
+            Triple(it.getString(0), it.getString(1), it.getLong(2) > it.getLong(3))
+        }.firstOrNull() ?: return
+        if (!row.third) return
+        if (!householdDoc().get().await().exists()) return
+        householdDoc().update(mapOf("name" to row.first, "currency" to row.second)).await()
+        store.db.execSQL("UPDATE household SET server_updated_at = updated_at WHERE id = ?", arrayOf<Any>(store.hid))
+    }
+
+    suspend fun pushCurrency(code: String) {
+        householdDoc().update(mapOf("currency" to code)).await()
     }
 
     suspend fun pushHouseholdName(name: String) {

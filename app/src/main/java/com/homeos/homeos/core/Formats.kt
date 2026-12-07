@@ -2,7 +2,6 @@ package com.homeos.homeos.core
 
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -11,7 +10,6 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
-import java.util.Currency
 import java.util.Locale
 import java.util.UUID
 
@@ -40,13 +38,29 @@ object Money {
         }.getOrNull()
     }
 
-    fun format(minor: Long, currency: String = "COP"): String {
-        val f = NumberFormat.getCurrencyInstance(LOCALE_CO)
-        f.currency = Currency.getInstance(currency)
-        f.maximumFractionDigits = if (minor % 100 == 0L) 0 else 2
-        f.minimumFractionDigits = f.maximumFractionDigits
-        return f.format(BigDecimal.valueOf(minor, 2))
+    /** Household currency used by every amount in the UI. Amounts are stored in minor units (cents) either way. */
+    val SUPPORTED = listOf("COP", "USD")
+    private val current = kotlinx.coroutines.flow.MutableStateFlow("COP")
+    val currencyFlow: kotlinx.coroutines.flow.StateFlow<String> = current
+    val currency: String get() = current.value
+    fun setCurrency(code: String?) { current.value = code?.uppercase()?.takeIf { it in SUPPORTED } ?: "COP" }
+
+    /**
+     * COP: `$ 1.000.000` (dot thousands, decimals only when there are cents, with a comma).
+     * USD: `US$ 1,000.00` (comma thousands, always two decimals).
+     */
+    fun format(minor: Long, currency: String = this.currency): String {
+        val negative = minor < 0
+        val abs = BigDecimal.valueOf(minor, 2).abs()
+        val usd = currency == "USD"
+        val showCents = usd || abs.remainder(BigDecimal.ONE).signum() != 0
+        val units = abs.toBigInteger().toString().reversed().chunked(3).joinToString(if (usd) "," else ".").reversed()
+        val cents = if (showCents) (if (usd) "." else ",") + abs.setScale(2, RoundingMode.UNNECESSARY).toPlainString().takeLast(2) else ""
+        return (if (negative) "-" else "") + (if (usd) "US$ " else "$ ") + units + cents
     }
+
+    /** Example used in labels and settings: "$ 1.000.000" / "US$ 1,000.00". */
+    fun example(currency: String) = format(if (currency == "USD") 100_000 else 100_000_000, currency)
 
     fun editable(minor: Long?): String = minor?.let {
         if (it % 100 == 0L) (it / 100).toString() else BigDecimal.valueOf(it, 2).toPlainString()

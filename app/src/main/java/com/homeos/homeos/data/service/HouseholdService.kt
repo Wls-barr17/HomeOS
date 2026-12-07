@@ -77,6 +77,20 @@ class HouseholdService(private val store: Store, private val sessions: SessionMa
         }
     }
 
+    /** Changes how amounts are shown. Stored values are not converted. */
+    fun setCurrency(code: String) {
+        require(code in com.homeos.homeos.core.Money.SUPPORTED) { "Moneda no soportada." }
+        store.tx {
+            store.db.execSQL("UPDATE household SET currency = ?, updated_at = ?, version = version + 1 WHERE id = ?", arrayOf<Any>(code, Dates.nowMs(), store.hid))
+            store.logAutomation("household", store.hid, "Moneda del hogar: $code")
+        }
+        applyCurrency()
+        store.notifyChanged(setOf("household"))
+    }
+
+    /** Points the app-wide money formatter at the current household's currency. */
+    fun applyCurrency() = com.homeos.homeos.core.Money.setCurrency(runCatching { household()?.currency }.getOrNull())
+
     fun rename(name: String) {
         require(name.isNotBlank()) { "Escribe un nombre para el hogar." }
         store.tx {

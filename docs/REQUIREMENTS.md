@@ -1,4 +1,4 @@
-# Home Management — Requisitos
+# HomeOS — Requisitos
 
 Versión 1.0 · 2026-12-06 · Estado: base de la implementación (ver estado por fase en ROADMAP.md)
 

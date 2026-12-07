@@ -1,6 +1,13 @@
 # Cambios
 
-## 2.0.0 — Home Management (2026-12-06)
+## 2.1.0 (2026-12-06)
+
+- El nombre de la app es **HomeOS**.
+- Selector de moneda del hogar en Ajustes: **COP** (`$ 1.000.000`) o **USD** (`US$ 1,000.00`). Se sincroniza con Firestore; las reglas solo aceptan COP o USD.
+- El nombre y la moneda del hogar editados sin conexión ya no se pierden en la siguiente sincronización.
+- Los totales largos se ajustan a una línea.
+
+## 2.0.0 — HomeOS (2026-12-06)
 
 - Esquema SQLite v2 con tablas tipadas por módulo, todo organizado por hogar; migración automática de los registros v1.
 - Sincronización propia SQLite ↔ Firestore (outbox, pull incremental, última escritura gana) y nuevas reglas de Firestore por hogar con pruebas.

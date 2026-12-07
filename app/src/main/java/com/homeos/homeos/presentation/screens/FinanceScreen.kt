@@ -295,7 +295,7 @@ private fun BudgetDialog(vm: HomeViewModel, month: String, existing: BudgetUsage
         }) {
         Text("Mes: ${Dates.showMonth(YearMonth.parse(month))}", color = MaterialTheme.colorScheme.onSurfaceVariant)
         Dropdown("Categoría", cats.map { it.id to it.name }, categoryId, { categoryId = it })
-        MoneyInput(limit, { limit = it }, "Límite mensual (COP)")
+        MoneyInput(limit, { limit = it }, "Límite mensual (${com.homeos.homeos.core.Money.currency})")
     }
 }
 
@@ -330,7 +330,7 @@ private fun BillDialog(vm: HomeViewModel, existing: Bill?, onDismiss: () -> Unit
         }) {
         TextInput(name, { name = it }, "Nombre (Energía, Arriendo, Netflix…)")
         TextInput(payee, { payee = it }, "Empresa o beneficiario (opcional)")
-        MoneyInput(amount, { amount = it }, "Valor estimado (COP)")
+        MoneyInput(amount, { amount = it }, "Valor estimado (${com.homeos.homeos.core.Money.currency})")
         DateInput(due, { due = it ?: due }, "Próximo vencimiento", clearable = false)
         RecurrenceInput(rule, { rule = it ?: "" }, due)
         Dropdown("Categoría", cats.map { it.id to it.name }, categoryId, { categoryId = it })
@@ -356,7 +356,7 @@ private fun PayBillDialog(vm: HomeViewModel, bill: Bill, onDismiss: () -> Unit) 
         null
     }) {
         Text("Vencimiento: ${Dates.showIso(bill.nextDueOn)}. Se creará un gasto y la factura pasará a su próxima fecha.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        MoneyInput(amount, { amount = it }, "Valor pagado (COP)")
+        MoneyInput(amount, { amount = it }, "Valor pagado (${com.homeos.homeos.core.Money.currency})")
         DateInput(date, { date = it ?: date }, "Fecha de pago", clearable = false)
         Dropdown("Cuenta", accounts.map { it.id to it.name }, accountId, { accountId = it })
     }
@@ -378,7 +378,7 @@ private fun AccountDialog(vm: HomeViewModel, existing: Account?, onDismiss: () -
         }) {
         TextInput(name, { name = it }, "Nombre")
         Dropdown("Tipo", AccountType.entries.map { it to it.label }, type, { type = it })
-        MoneyInput(opening, { opening = it }, "Saldo inicial (COP)")
+        MoneyInput(opening, { opening = it }, "Saldo inicial (${com.homeos.homeos.core.Money.currency})")
     }
 }
 
@@ -400,7 +400,7 @@ private fun GoalDialog(vm: HomeViewModel, existing: SavingsGoal?, onDismiss: () 
             null
         }) {
         TextInput(name, { name = it }, "Nombre (Vacaciones, Fondo de emergencia…)")
-        MoneyInput(target, { target = it }, "Valor objetivo (COP)")
+        MoneyInput(target, { target = it }, "Valor objetivo (${com.homeos.homeos.core.Money.currency})")
         DateInput(date, { date = it }, "Fecha objetivo (opcional)")
         Dropdown("Cuenta vinculada", listOf<Pair<String?, String>>(null to "Ninguna") + accounts.map { it.id to it.name }, accountId, { accountId = it })
     }

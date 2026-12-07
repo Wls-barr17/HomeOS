@@ -76,6 +76,7 @@ class AppContainer(context: Context, databaseName: String = "homeos_local.db", s
     /** Called after sign-in and at app start with a restored session. */
     fun onSessionStarted() {
         val s = sessions.current ?: return
+        households.applyCurrency()
         runCatching {
             if (s.cloud && cloudConfigured) { SyncWorker.schedulePeriodic(app); SyncWorker.requestSoon(app) }
             DailyWorker.schedule(app)
@@ -87,6 +88,7 @@ class AppContainer(context: Context, databaseName: String = "homeos_local.db", s
         reminderScheduler.cancelAll()
         runCatching { SyncWorker.cancelAll(app) }
         auth.signOut()
+        com.homeos.homeos.core.Money.setCurrency(null)
     }
 }
 

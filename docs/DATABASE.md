@@ -1,4 +1,4 @@
-# Home Management — Modelo de datos
+# HomeOS — Modelo de datos
 
 Versión 1.0 · 2026-12-06 · Local: SQLite (`homeos_local.db`, `SQLiteOpenHelper`, esquema v2) · Nube: Cloud Firestore
 

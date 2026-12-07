@@ -1,6 +1,6 @@
-# HOMEOS Progress
+# HomeOS Progress
 
-## 2026-12-06 — Home Management implementado (fases 0–3)
+## 2026-12-06 — HomeOS implementado (fases 0–3)
 
 Se implementó el producto definido en `docs/REQUIREMENTS.md` sobre SQLite (`SQLiteOpenHelper`) + Firebase:
 
@@ -27,7 +27,7 @@ The project has been redirected from Flutter to Android-native Kotlin as request
 - Local registration and login with email/name validation, PBKDF2-HMAC-SHA256 + random salt, duplicate-email rejection, persistent session, and sign-out.
 - SQLite users and user-scoped records; database work from the controller runs on a single background executor.
 - Responsive adaptive Compose module grid, now grouped into Finance, Home, and Daily Life sections.
-- GitHub-inspired HOMEOS design tokens with animated accent transitions and dark, light, and system modes.
+- GitHub-inspired HomeOS design tokens with animated accent transitions and dark, light, and system modes.
 - Four selectable accent palettes (green, blue, red, yellow) and an Appearance screen for account identity and appearance preferences.
 - Theme and accent preferences persisted with Android Preferences DataStore.
 - Optional Firebase integration: Firebase email/password registration and sign-in, account profile creation, password reset request, user/module-scoped Firestore CRUD, finance totals, friendly Spanish auth/network errors, and sign-out. Existing local SQLite authentication remains the fallback before cloud configuration is added.

@@ -158,6 +158,26 @@ fun SettingsScreen(vm: HomeViewModel) {
                     }
                 }
             }
+            item { SectionTitle("Moneda") }
+            item {
+                val current = household?.currency ?: "COP"
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.homeos.homeos.core.Money.SUPPORTED.forEach { code ->
+                        FilterChip(
+                            selected = current == code,
+                            onClick = {
+                                if (current != code) vm.run("Moneda cambiada a $code.") {
+                                    vm.c.households.setCurrency(code)
+                                    if (s.cloud) runCatching { vm.c.sync.pushCurrency(code) }
+                                }
+                            },
+                            label = { Text("$code · ${Money.example(code)}") },
+                        )
+                    }
+                }
+                Text("Cambia cómo se muestran los valores; no convierte los montos ya registrados.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+            }
             item { SectionTitle("Tema") }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

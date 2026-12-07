@@ -358,7 +358,7 @@ private fun RepairDialog(vm: HomeViewModel, existing: Repair?, assets: List<Asse
         Dropdown("Estado", RepairStatus.entries.map { it to it.label }, status, { status = it })
         DateInput(scheduled, { scheduled = it }, "Fecha programada (opcional)")
         TextInput(provider, { provider = it }, "Técnico o proveedor")
-        MoneyInput(cost, { cost = it }, "Costo (COP)")
+        MoneyInput(cost, { cost = it }, "Costo (${com.homeos.homeos.core.Money.currency})")
         if (status == RepairStatus.RESOLVED) AccountPicker(vm, accountId) { accountId = it }
     }
 }

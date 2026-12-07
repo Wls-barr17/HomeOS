@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.homeos.homeos.core.Dates
 import com.homeos.homeos.core.Money
 import com.homeos.homeos.core.Qty
@@ -156,9 +157,12 @@ fun RatioBar(ratio: Float, modifier: Modifier = Modifier) {
 
 @Composable
 fun StatValue(label: String, value: String, color: Color? = null, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(modifier.padding(end = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color ?: MaterialTheme.colorScheme.onSurface)
+        // Long amounts (US$ 1,234,567.00) shrink to fit one line instead of wrapping the symbol apart.
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = color ?: MaterialTheme.colorScheme.onSurface,
+            maxLines = 1, softWrap = false,
+            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
     }
 }
 
@@ -229,7 +233,7 @@ fun TextInput(value: String, onChange: (String) -> Unit, label: String, singleLi
 }
 
 @Composable
-fun MoneyInput(value: String, onChange: (String) -> Unit, label: String = "Valor (COP)") =
+fun MoneyInput(value: String, onChange: (String) -> Unit, label: String = "Valor (${com.homeos.homeos.core.Money.currency})") =
     TextInput(value, onChange, label, keyboard = KeyboardType.Decimal)
 
 @Composable

@@ -7,7 +7,7 @@
     <application
         android:name=".HomeApp"
         android:allowBackup="false"
-        android:label="Home Management"
+        android:label="HomeOS"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity

@@ -82,6 +82,34 @@ class FormatsTest {
         assertEquals("12500.5", Money.editable(1_250_050).trimEnd('0'))
     }
 
+    @Test fun formatsEachCurrencyWithItsOwnSeparators() {
+        assertEquals("$ 1.000.000", Money.format(100_000_000, "COP"))
+        assertEquals("$ 1.250,50", Money.format(125_050, "COP"))
+        assertEquals("$ 0", Money.format(0, "COP"))
+        assertEquals("-$ 85.000", Money.format(-8_500_000, "COP"))
+        assertEquals("US$ 1,000.00", Money.format(100_000, "USD"))
+        assertEquals("US$ 1,234,567.89", Money.format(123_456_789, "USD"))
+        assertEquals("US$ 0.05", Money.format(5, "USD"))
+        assertEquals("-US$ 12.30", Money.format(-1_230, "USD"))
+    }
+
+    @Test fun householdCurrencyDrivesDefaultFormat() {
+        try {
+            Money.setCurrency("USD")
+            assertEquals("US$ 1,000.00", Money.format(100_000))
+            Money.setCurrency("EUR") // unsupported → back to COP
+            assertEquals("COP", Money.currency)
+            assertEquals("$ 1.000", Money.format(100_000))
+        } finally {
+            Money.setCurrency(null)
+        }
+        // Inputs typed in either style parse to the same minor units.
+        assertEquals(100_000_000L, Money.parse("1.000.000"))
+        assertEquals(100_000_000L, Money.parse("1,000,000"))
+        assertEquals(100_000L, Money.parse("1,000.00"))
+        assertEquals(100_050L, Money.parse("1.000,50"))
+    }
+
     @Test fun quantitiesInThousandths() {
         assertEquals(1500L, Qty.parse("1,5"))
         assertEquals(250L, Qty.parse("0.25"))

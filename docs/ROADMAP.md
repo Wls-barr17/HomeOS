@@ -1,4 +1,4 @@
-# Home Management — Hoja de ruta
+# HomeOS — Hoja de ruta
 
 Versión 1.0 · 2026-12-06
 
@@ -30,6 +30,6 @@ Varios miembros con invitaciones (documento de invitación + reglas), push con F
 | # | Pregunta | Recomendación |
 |---|---|---|
 | P1 | ~~¿Reemplazar el prototipo?~~ Resuelto: se mantiene SQLite (`SQLiteOpenHelper`) + Firebase y se evoluciona. | — |
-| P2 | Nombre del producto y del paquete: "Home Management" con `com.homeos.homeos`, o un nombre nuevo. | Decidirlo antes de publicar en Play Store, porque el `applicationId` no se puede cambiar después. |
+| P2 | ~~Nombre del producto.~~ Resuelto: **HomeOS**, paquete `com.homeos.homeos`. | — |
 | P3 | ¿Se activa el plan Blaze de Firebase (pago por uso con cuota gratuita)? | Hace falta para Cloud Functions (reportes automáticos por correo) y para Storage en proyectos nuevos. Se puede decidir en la fase 3. |
 | P4 | ¿Con qué cuenta se envían los reportes por correo? | SMTP con contraseña de aplicación de Gmail mediante la extensión *Trigger Email*: es lo más simple. |

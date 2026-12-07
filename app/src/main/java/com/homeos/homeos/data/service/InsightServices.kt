@@ -164,6 +164,6 @@ class ReportService(private val store: Store, private val finance: FinanceServic
         appendLine("Lavadas: ${r.laundryLoads}")
         appendLine("Comidas preparadas: ${r.mealsCooked}")
         appendLine()
-        appendLine("Generado por Home Management.")
+        appendLine("Generado por HomeOS.")
     }
 }

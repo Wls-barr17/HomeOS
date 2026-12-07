@@ -9,6 +9,6 @@
 7. **Tareas y recordatorios:** prioridad, fecha, hora y repetición. Al completar una tarea recurrente se crea la siguiente. Las notificaciones permiten *Posponer 1 h* o *Hecho*.
 8. **Más:** calendario con todo lo programado, lavandería, residuos, mantenimiento (reparaciones, preventivo, activos y garantías), documentos con vencimiento, reportes mensuales (botón *Compartir* para enviarlos por correo), historial y ajustes.
 
-Los valores se escriben en pesos: `12500`, `12.500` o `12500,50`. Las fechas, con el selector de calendario.
+**Moneda:** en *Ajustes → Moneda* eliges **COP** (`$ 1.000.000`) o **USD** (`US$ 1,000.00`). El cambio afecta cómo se muestran los valores; no convierte los montos ya registrados. Al escribir valores sirven los dos estilos: `1.000.000`, `1,000,000`, `1,000.50` o `1.000,50`. Las fechas, con el selector de calendario.
 
 Sin Firebase configurado, los datos quedan solo en el teléfono. Con Firebase, se guardan primero en el teléfono y se suben solos cuando hay conexión.

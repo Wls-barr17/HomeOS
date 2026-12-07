@@ -1,4 +1,4 @@
-# Home Management — Arquitectura
+# HomeOS — Arquitectura
 
 Versión 1.0 · 2026-12-06 · Estado: implementada (fases 0–3)
 
@@ -42,6 +42,7 @@ Si `app/google-services.json` no existe, la app funciona en **modo local**: mism
 | ADR-11 | **Unicidad en los servicios, no en índices UNIQUE** (nombre de producto, presupuesto por categoría/mes, pago por vencimiento). | Dos teléfonos offline podrían crear el mismo dato y el índice rompería la sincronización. |
 | ADR-12 | **DI manual** con `AppContainer` (sin Hilt). | Pocas dependencias; suficiente para un solo módulo. |
 | ADR-13 | **Seguridad en las reglas de Firestore:** solo miembros, sello de tiempo del servidor obligatorio, sin borrado físico. | Sin backend, las reglas son la barrera del servidor. |
+| ADR-14 | **Moneda por hogar (COP o USD)** en `household.currency`; `Money.format` toma la moneda activa. Los valores siempre se guardan en unidades menores y cambiar de moneda no los convierte. | Un formato coherente en toda la app sin duplicar columnas de dinero. |
 
 ## 3. Aplicación Android
 

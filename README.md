@@ -1,6 +1,6 @@
-# Home Management
+# HomeOS
 
-**Tu hogar en una sola app:** finanzas, compras, inventario, comidas, tareas, recordatorios, lavandería, residuos, mantenimiento, documentos y reportes, todo conectado entre sí. Funciona sin internet y está pensada para Colombia (español, pesos colombianos).
+**Tu hogar en una sola app:** finanzas, compras, inventario, comidas, tareas, recordatorios, lavandería, residuos, mantenimiento, documentos y reportes, todo conectado entre sí. Funciona sin internet, está en español y muestra los valores en **pesos colombianos** (`$ 1.000.000`) o **dólares** (`US$ 1,000.00`).
 
 <p align="center">
   <img src="docs/screenshots/inicio.png" width="230" alt="Inicio con balance del mes, acciones rápidas y alertas">
@@ -10,9 +10,9 @@
 
 ## Descargar e instalar
 
-1. En tu celular Android (8.0 o más reciente), abre la página de **[Releases](https://github.com/Wls-barr17/HomeOS/releases/latest)** y descarga el archivo `HomeManagement-<versión>.apk`.
+1. En tu celular Android (8.0 o más reciente), abre la página de **[Releases](https://github.com/Wls-barr17/HomeOS/releases/latest)** y descarga el archivo `HomeOS-<versión>.apk`.
 2. Ábrelo. Si Android lo pide, permite **instalar apps de origen desconocido** para tu navegador o administrador de archivos.
-3. Abre **Home Management** y toca **Crear una cuenta nueva**.
+3. Abre **HomeOS** y toca **Crear una cuenta nueva**.
 
 > Por ahora los datos se guardan solo en tu celular. Si desinstalas la app, se borran. El respaldo en la nube con Firebase está implementado, pero esta versión todavía no está conectada a un proyecto.
 >
@@ -23,7 +23,7 @@
 | | |
 |---|---|
 | 🏠 **Inicio** | Balance del mes, acciones rápidas, alertas, lo de los próximos 7 días, presupuestos y cuentas |
-| 💰 **Finanzas** | Ingresos, gastos y transferencias; presupuestos por categoría con aviso al 80 % y 100 %; facturas recurrentes; cuentas; metas de ahorro |
+| 💰 **Finanzas** | Moneda del hogar a elegir: COP o USD. Ingresos, gastos y transferencias; presupuestos por categoría con aviso al 80 % y 100 %; facturas recurrentes; cuentas; metas de ahorro |
 | 🛒 **Compras** | Listas con prioridad y precios. Al cerrar la compra se registra el gasto y lo comprado entra al inventario |
 | 📦 **Inventario** | Existencias por lugar (nevera, despensa…), mínimos y fechas de vencimiento |
 | 🍽️ **Comidas** | Plan semanal y recetas. Lo que falta va a la lista de compras y, al cocinar, se descuenta del inventario |

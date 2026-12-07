@@ -20,6 +20,8 @@ await t('cannot join an existing household as member', assertFails(setDoc(doc(ev
 await t('member reads household', assertSucceeds(getDoc(doc(ana, 'households', 'h1'))));
 await t('non-member cannot read household', assertFails(getDoc(doc(eve, 'households', 'h1'))));
 await t('member renames household', assertSucceeds(updateDoc(doc(ana, 'households', 'h1'), { name: 'Casa nueva' })));
+await t('member switches currency to USD', assertSucceeds(updateDoc(doc(ana, 'households', 'h1'), { currency: 'USD' })));
+await t('unsupported currency rejected', assertFails(updateDoc(doc(ana, 'households', 'h1'), { currency: 'EUR' })));
 await t('cannot steal ownership', assertFails(updateDoc(doc(ana, 'households', 'h1'), { owner_uid: 'eve' })));
 await t('member writes entity with server timestamp', assertSucceeds(setDoc(doc(ana, 'households', 'h1', 'tasks', 't1'), ent('t1'))));
 await t('member updates entity (older version allowed, LWW)', assertSucceeds(setDoc(doc(ana, 'households', 'h1', 'tasks', 't1'), ent('t1', { version: 1, title: 'y' }))));
