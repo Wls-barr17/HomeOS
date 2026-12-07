@@ -328,3 +328,6 @@ fun SwitchRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit, detai
 fun parseRequiredMoney(text: String): Long? = Money.parse(text)?.takeIf { it > 0 }
 fun moneyOrNull(text: String): Long? = if (text.isBlank()) null else Money.parse(text)
 fun money(minor: Long) = Money.format(minor)
+
+/** "1 producto", "3 productos": counts in UI text. */
+fun plural(n: Number, one: String, many: String) = "$n ${if (n.toLong() == 1L) one else many}"

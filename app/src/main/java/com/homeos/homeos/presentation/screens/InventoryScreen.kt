@@ -55,7 +55,7 @@ fun InventoryScreen(vm: HomeViewModel) {
                     item {
                         SectionTitle("Bajo inventario (${low.size})", action = {
                             if (low.isNotEmpty()) TextButton(onClick = {
-                                vm.run(null) { val l = vm.c.shopping.defaultList(); val n = vm.c.shopping.addLowStock(l.id, low); vm.say(if (n == 0) "Ya estaban en la lista." else "$n productos agregados a “${l.name}”.") }
+                                vm.run(null) { val l = vm.c.shopping.defaultList(); val n = vm.c.shopping.addLowStock(l.id, low); vm.say(if (n == 0) "Ya estaban en la lista." else plural(n, "producto agregado", "productos agregados") + " a “${l.name}”.") }
                             }) { Text("Agregar a compras") }
                         })
                     }

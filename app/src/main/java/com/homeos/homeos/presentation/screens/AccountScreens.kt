@@ -151,7 +151,7 @@ fun SettingsScreen(vm: HomeViewModel) {
                 item { SectionTitle("Sincronización") }
                 item {
                     HomeCard {
-                        Text(if (pending == 0L) "Todo sincronizado" else "$pending cambios pendientes de subir", fontWeight = FontWeight.SemiBold)
+                        Text(if (pending == 0L) "Todo sincronizado" else plural(pending, "cambio pendiente", "cambios pendientes") + " de subir", fontWeight = FontWeight.SemiBold)
                         syncError?.let { Text("Último error: $it", color = StatusColors.danger, style = MaterialTheme.typography.bodySmall) }
                         Text("Los cambios se guardan primero en el teléfono y se suben solos cuando hay conexión.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         TextButton(onClick = { vm.syncNow() }, enabled = !vm.working) { Icon(Icons.Filled.Sync, null); Spacer(Modifier.width(6.dp)); Text("Sincronizar ahora") }

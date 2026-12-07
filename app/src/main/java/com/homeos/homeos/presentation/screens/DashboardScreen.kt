@@ -86,7 +86,7 @@ fun DashboardScreen(vm: HomeViewModel) {
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip(onClick = { vm.tab(Route.Top.TASKS) }, label = { Text("${data.openTasks} tareas abiertas") }, leadingIcon = { Icon(Icons.Filled.TaskAlt, null) })
+                    AssistChip(onClick = { vm.tab(Route.Top.TASKS) }, label = { Text(plural(data.openTasks, "tarea abierta", "tareas abiertas")) }, leadingIcon = { Icon(Icons.Filled.TaskAlt, null) })
                     AssistChip(onClick = { vm.tab(Route.Top.SHOPPING) }, label = { Text("${data.pendingShopping} por comprar") }, leadingIcon = { Icon(Icons.Filled.ShoppingCart, null) })
                 }
             }

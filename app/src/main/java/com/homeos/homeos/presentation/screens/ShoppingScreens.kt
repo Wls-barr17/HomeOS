@@ -38,7 +38,7 @@ fun ShoppingScreen(vm: HomeViewModel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(l.list.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text(listOfNotNull(l.list.storeName, "${l.pending} pendientes", "${l.purchased} comprados").joinToString(" · "),
+                            Text(listOfNotNull(l.list.storeName, plural(l.pending, "pendiente", "pendientes"), plural(l.purchased, "comprado", "comprados")).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Column(horizontalAlignment = Alignment.End) {
@@ -112,9 +112,9 @@ fun ShoppingListScreen(vm: HomeViewModel, listId: String) {
             }
             if (!readOnly && low.isNotEmpty()) item {
                 HomeCard {
-                    Text("${low.size} productos con bajo inventario", fontWeight = FontWeight.SemiBold)
+                    Text(plural(low.size, "producto", "productos") + " con bajo inventario", fontWeight = FontWeight.SemiBold)
                     Text(low.take(5).joinToString(", ") { it.product.name }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { vm.run(null) { val n = s.addLowStock(listId, low); vm.say(if (n == 0) "Ya estaban en la lista." else "$n productos agregados.") } }) { Text("Agregar a esta lista") }
+                    TextButton(onClick = { vm.run(null) { val n = s.addLowStock(listId, low); vm.say(if (n == 0) "Ya estaban en la lista." else plural(n, "producto agregado", "productos agregados") + ".") } }) { Text("Agregar a esta lista") }
                 }
             }
             if (items.isEmpty()) item { EmptyState(Icons.Filled.AddShoppingCart, "Lista vacía", "Agrega productos con cantidad y precio estimado.") }
@@ -213,12 +213,12 @@ private fun CloseListDialog(vm: HomeViewModel, list: ShoppingList, items: List<S
             vm.say(buildString {
                 append("Compra cerrada")
                 r.expense?.let { append(" · gasto de ${money(it.amountMinor)}") }
-                if (r.stockedItems > 0) append(" · ${r.stockedItems} productos al inventario")
+                if (r.stockedItems > 0) append(" · " + plural(r.stockedItems, "producto", "productos") + " al inventario")
             })
         }
         null
     }) {
-        Text("${purchased.size} productos comprados. Los pendientes pasarán a una lista nueva.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(plural(purchased.size, "producto comprado", "productos comprados") + ". Los pendientes pasarán a una lista nueva.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         SwitchRow("Registrar el gasto", expense, { expense = it })
         if (expense) {
             MoneyInput(total, { total = it }, "Total pagado (COP)")

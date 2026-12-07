@@ -61,12 +61,12 @@ fun MealsScreen(vm: HomeViewModel) {
                         items(meals, key = { it.id }) { e ->
                             ListRow(
                                 e.recipeId?.let(byId::get)?.name ?: e.note.orEmpty(),
-                                listOfNotNull(e.slot.label, e.servings?.let { "$it porciones" }, e.status.label).joinToString(" · "),
+                                listOfNotNull(e.slot.label, e.servings?.let { plural(it, "porción", "porciones") }, e.status.label).joinToString(" · "),
                                 dot = when (e.status) { MealStatus.COOKED -> StatusColors.success; MealStatus.SKIPPED -> StatusColors.muted; else -> StatusColors.info },
                                 muted = e.status != MealStatus.PLANNED, onClick = { planFor = day to e },
                                 actions = {
                                     if (e.status == MealStatus.PLANNED) TextButton(onClick = {
-                                        vm.run(null) { val n = vm.c.meals.cook(e.id); vm.say(if (e.recipeId != null) "Preparada. $n ingredientes descontados del inventario." else "Marcada como preparada.") }
+                                        vm.run(null) { val n = vm.c.meals.cook(e.id); vm.say(if (e.recipeId != null) "Preparada. " + plural(n, "ingrediente descontado", "ingredientes descontados") + " del inventario." else "Marcada como preparada.") }
                                     }) { Text("Preparada") }
                                 },
                             )
@@ -82,7 +82,7 @@ fun MealsScreen(vm: HomeViewModel) {
                     }
                     if (recipes.isEmpty()) item { EmptyState(Icons.Filled.MenuBook, "Sin recetas", "Crea recetas con ingredientes para calcular las compras de la semana y descontar el inventario al cocinar.") }
                     items(recipes, key = { it.id }) { r ->
-                        ListRow(r.name, listOfNotNull("${r.servings} porciones", r.prepMinutes?.let { "$it min" }).joinToString(" · "), onClick = { vm.go(Route.Recipe(r.id)) })
+                        ListRow(r.name, listOfNotNull(plural(r.servings, "porción", "porciones"), r.prepMinutes?.let { "$it min" }).joinToString(" · "), onClick = { vm.go(Route.Recipe(r.id)) })
                     }
                 }
                 2 -> LazyColumn(contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 96.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -90,9 +90,9 @@ fun MealsScreen(vm: HomeViewModel) {
                     item {
                         HomeCard(highlight = true) {
                             Text("Ingredientes de las comidas planeadas", fontWeight = FontWeight.SemiBold)
-                            Text("${needs.size} ingredientes · ${missing.size} faltan en el inventario", style = MaterialTheme.typography.bodySmall)
+                            Text(plural(needs.size, "ingrediente", "ingredientes") + " · " + (if (missing.isEmpty()) "todo disponible en el inventario" else plural(missing.size, "falta", "faltan") + " en el inventario"), style = MaterialTheme.typography.bodySmall)
                             if (missing.isNotEmpty()) TextButton(onClick = {
-                                vm.run(null) { val l = vm.c.shopping.defaultList(); val n = vm.c.meals.addMissingToList(l.id, weekStart, weekStart.plusDays(6)); vm.say("$n ingredientes agregados a “${l.name}”.") }
+                                vm.run(null) { val l = vm.c.shopping.defaultList(); val n = vm.c.meals.addMissingToList(l.id, weekStart, weekStart.plusDays(6)); vm.say(plural(n, "ingrediente agregado", "ingredientes agregados") + " a “${l.name}”.") }
                             }) { Text("Agregar faltantes a compras") }
                         }
                     }
@@ -164,7 +164,7 @@ fun RecipeScreen(vm: HomeViewModel, recipeId: String) {
     var addIngredient by remember { mutableStateOf(false) }
     var delete by remember { mutableStateOf(false) }
     val d = detail ?: return
-    ScreenScaffold(d.recipe.name, onBack = vm.backAction, subtitle = "${d.recipe.servings} porciones" + (d.recipe.prepMinutes?.let { " · $it min" } ?: ""), actions = {
+    ScreenScaffold(d.recipe.name, onBack = vm.backAction, subtitle = plural(d.recipe.servings, "porción", "porciones") + (d.recipe.prepMinutes?.let { " · $it min" } ?: ""), actions = {
         IconButton(onClick = { edit = true }) { Icon(Icons.Filled.Edit, "Editar receta") }
         IconButton(onClick = { delete = true }) { Icon(Icons.Filled.DeleteOutline, "Eliminar receta") }
     }, fab = { AddFab("Ingrediente") { addIngredient = true } }) { padding ->
